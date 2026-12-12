@@ -1,4 +1,4 @@
-# FacturaPro — instaladores .exe y .apk por la ruta RD$0
+# FacturaPro — instaladores .exe, .apk y .aab por la ruta RD$0
 
 Guía en español sencillo. Preparado el 11 de diciembre de 2026 tras la
 aprobación de Josue. No se gastó dinero ni se creó ninguna cuenta.
@@ -9,13 +9,13 @@ aprobación de Josue. No se gastó dinero ni se creó ninguna cuenta.
   directo del contenido web al sistema), nombre FacturaPro.
 - `capacitor.config.json`: app Android `com.facturapro.app`, nombre FacturaPro.
 - `package.json`: Electron + electron-builder (instalador NSIS
-  `FacturaPro-Setup-1.9.0.exe`) y Capacitor para Android.
+  `FacturaPro-Setup-2.0.0.exe`) y Capacitor para Android.
 - `build/icon.png` y `assets/icon.png`: icono oficial 1024×1024 (el mismo de
   la foto de perfil del canal @FacturaProRD).
 - `www/index.html`: pantalla de arranque con marca y precios. **Ojo:** es solo
   el arranque del paquete, NO es todavía el programa de facturación completo.
 - `.github/workflows/build-instaladores.yml`: compilación gratis en GitHub
-  Actions (Windows para el .exe, Ubuntu+Java 17+Android SDK para el .apk).
+  Actions (Windows para el .exe, Ubuntu+Java 17+Android SDK para el .apk firmado y el .aab firmado de Google Play).
 - `enlaces-descargas.plantilla.json`: plantilla de los 3 enlaces a pegar en
   Descargas de FacturaPro.
 - `scripts/verificar-entorno.sh`: comprueba qué herramientas hay.
@@ -47,13 +47,13 @@ nube, más la activación de licencia cuando paguen.
    Upload files» en la web, o `git push` desde una computadora).
 4. En el repositorio, pestaña **Actions** → «Compilar instaladores
    FacturaPro (RD$0)» → **Run workflow**. GitHub compila el .exe en Windows
-   y el .apk en Ubuntu, gratis.
+   y el .apk y el .aab firmados en Ubuntu, gratis. La compilación de venta exige los 4 secretos de la llave propia de Josue (ver `GUIA-LLAVE-PROPIA.md`); si falta alguno, se detiene sin compilar.
 5. Descargar los artefactos `facturapro-windows-exe` y
-   `facturapro-android-apk` y probarlos: el .exe en una computadora Windows
+   `facturapro-android-apk` y `facturapro-android-aab` y probarlos: el .exe en una computadora Windows
    y el .apk en un teléfono Android.
 6. Cuando la prueba pase, crear la versión pública: pestaña **Releases** →
-   «Draft a new release» → etiqueta `v1.9.0` → adjuntar
-   `FacturaPro-Setup-1.9.0.exe` y `FacturaPro.apk` → publicar. Eso es el
+   «Draft a new release» → etiqueta `v2.0.0` → adjuntar
+   `FacturaPro-Setup-2.0.0.exe`, `FacturaPro.apk` y `FacturaPro.aab` → publicar. Eso es el
    servidor de descargas, RD$0, con historial de versiones.
 7. Copiar los enlaces reales usando `enlaces-descargas.plantilla.json` y
    pegarlos en FacturaPro, sección Descargas (acción `savereleasecenter`):
@@ -91,6 +91,6 @@ nube, más la activación de licencia cuando paguen.
 
 Josue crea su cuenta gratis de GitHub y dice su nombre de usuario. Con eso
 se sube esta estructura, se corre Actions, se prueban .exe y .apk, se publica
-la Release v1.9.0 y se pegan los 3 enlaces en Descargas de FacturaPro.
+la Release v2.0.0 y se pegan los 3 enlaces en Descargas de FacturaPro.
 En paralelo hay que construir la versión independiente de la app en `www/`
 antes de ofrecer el instalador a clientes.
