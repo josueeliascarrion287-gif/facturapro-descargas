@@ -72,6 +72,7 @@ footer{text-align:center;color:var(--suave);padding:22px;font-size:.85rem}
   <span id="insigniaPlan" class="insignia azul">Cargando…</span>
   <select id="selectorCuenta" title="Cambiar de cuenta / negocio" aria-label="Cambiar de cuenta"></select>
   <button class="btn-suave fijo" id="btnNuevaCuenta">+ Cuenta</button>
+  <button class="btn-suave fijo" id="btnCerrarSesion">Cerrar sesión</button>
 </header>
 <nav id="navPrincipal"></nav>
 <main id="contenido"></main>
@@ -191,9 +192,18 @@ function cuentaNueva(){return{id:uid(),creada:Date.now(),pruebaInicio:Date.now()
  web:{pagadaHasta:0},ajustes:{itbis:18,pie:"¡Gracias por su compra!",pinDueno:""}};}
 function estadoNuevo(){const c=cuentaNueva();return{version:"2.0.0",
  plan:{tipo:"",pagadoHasta:0,inventarioPro:false},
- cuentas:[c],cuentaActiva:c.id,novedadesVistas:""};}
+ cuentas:[c],cuentaActiva:c.id,novedadesVistas:"",sesionCerrada:false};}
+function cerrarSesionEstado(e){e.sesionCerrada=true;return e;}
+function eliminarCuentaDeEstado(e,id){
+ const antes=e.cuentas.length;
+ e.cuentas=e.cuentas.filter(x=>x.id!==id);
+ const eliminada=e.cuentas.length<antes;
+ if(eliminada&&e.cuentas.length&&!e.cuentas.some(x=>x.id===e.cuentaActiva))
+  e.cuentaActiva=e.cuentas[0].id;
+ return{eliminada:eliminada,quedan:e.cuentas.length};}
 function cargar(){try{const raw=localStorage.getItem(CLAVE);
- if(raw){const e=JSON.parse(raw);if(e&&Array.isArray(e.cuentas)&&e.cuentas.length){asegurarCodigosEstado(e);return e;}}}catch(err){}
+ if(raw){const e=JSON.parse(raw);if(e&&Array.isArray(e.cuentas)&&e.cuentas.length){
+   e.sesionCerrada=!!e.sesionCerrada;asegurarCodigosEstado(e);return e;}}}catch(err){}
  return estadoNuevo();}
 function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(estado));}
  catch(err){aviso("No se pudo guardar en este dispositivo: "+err.message,"roja");}}
@@ -270,36 +280,71 @@ const VISTAS=[["inicio","Inicio"],["facturar","Facturar"],["inventario","Inventa
 ["planes","Planes"],["ajustes","Ajustes y respaldo"]];
 function pintarEncabezado(){
  const c=cuenta();const sel=document.getElementById("selectorCuenta");
+ const cerrada=!!estado.sesionCerrada;
+ sel.style.display=cerrada?"none":"";
+ document.getElementById("btnNuevaCuenta").style.display=cerrada?"none":"";
+ document.getElementById("btnCerrarSesion").style.display=(cerrada||cajeroActivo)?"none":"";
  sel.innerHTML=estado.cuentas.map(x=>"<option value='"+x.id+"'"+(x.id===c.id?" selected":"")+">"+
   esc(x.negocio.nombre||"Cuenta sin nombre")+"</option>").join("");
  const ins=document.getElementById("insigniaPlan");
- if(cajeroActivo){ins.textContent="Cajero: "+cajeroActivo.nombre;ins.className="insignia ambar";}
+ if(cerrada){ins.textContent="Sesión cerrada";ins.className="insignia azul";}
+ else if(cajeroActivo){ins.textContent="Cajero: "+cajeroActivo.nombre;ins.className="insignia ambar";}
  else if(planActivo()){ins.textContent="Plan "+estado.plan.tipo+" activo"+(estado.plan.inventarioPro?" + Inventario Pro":"");ins.className="insignia";}
  else if(pruebaActiva(c)){ins.textContent="Prueba gratis: "+diasPrueba(c)+" días";ins.className="insignia azul";}
  else{ins.textContent="Prueba vencida: elige un plan";ins.className="insignia roja";}
  const nav=document.getElementById("navPrincipal");
- const visibles=cajeroActivo?[["facturar","Facturar"],["misFacturas","Mis facturas de hoy"]]:VISTAS;
+ const visibles=cerrada?[["cuentas","Cuentas"]]:
+  cajeroActivo?[["facturar","Facturar"],["misFacturas","Mis facturas de hoy"]]:VISTAS;
  nav.innerHTML=visibles.map(v=>"<button class='"+(vista===v[0]?"activo":"")+
   "' onclick=\"irA('"+v[0]+"')\">"+v[1]+"</button>").join("")+
   (cajeroActivo?"<button onclick='salirCajero()'>Salir de caja</button>":"");
 }
 function irA(v){vista=v;detenerCamara();pintar();}
 document.getElementById("selectorCuenta").addEventListener("change",e=>{
- estado.cuentaActiva=e.target.value;carrito=[];cajeroActivo=null;guardar();pintar();
+ estado.cuentaActiva=e.target.value;estado.sesionCerrada=false;carrito=[];cajeroActivo=null;guardar();pintar();
  if(!cuenta().negocio.nombre)mostrarOnboarding(false);});
 document.getElementById("btnNuevaCuenta").addEventListener("click",()=>{
- const c=cuentaNueva();estado.cuentas.push(c);estado.cuentaActiva=c.id;carrito=[];guardar();pintar();
+ const c=cuentaNueva();estado.cuentas.push(c);estado.cuentaActiva=c.id;
+ estado.sesionCerrada=false;carrito=[];cajeroActivo=null;vista="inicio";guardar();pintar();
  mostrarOnboarding(true);});
+document.getElementById("btnCerrarSesion").addEventListener("click",cerrarSesion);
+function cerrarSesion(){
+ if(carrito.length&&!confirm("Tienes una factura sin emitir en pantalla y se perderá al cerrar sesión. "+
+  "Tus cuentas y datos guardados no se borran. ¿Cerrar sesión?"))return;
+ cerrarSesionEstado(estado);carrito=[];cajeroActivo=null;vista="cuentas";
+ detenerCamara();cerrarModal();guardar();pintar();}
+function entrarCuenta(id){
+ if(!estado.cuentas.some(x=>x.id===id))return;
+ estado.cuentaActiva=id;estado.sesionCerrada=false;carrito=[];cajeroActivo=null;
+ vista="inicio";guardar();pintar();
+ if(!cuenta().negocio.nombre)mostrarOnboarding(false);}
+function vistaCuentas(main){
+ main.innerHTML="<div class='tarjeta'><h1>Tus cuentas</h1>"+
+ "<p class='suave'>Sesión cerrada. Tus datos siguen guardados en este dispositivo: "+
+ "elige una cuenta para entrar o crea una nueva para iniciar desde cero.</p>"+
+ estado.cuentas.map(x=>"<div class='tarjeta' style='margin:12px 0 0'><h2>"+
+  esc(x.negocio.nombre||"Cuenta sin nombre")+"</h2>"+
+  "<p class='suave'>Creada el "+new Date(x.creada).toLocaleDateString("es-DO")+" · "+
+  (planActivo()?"cubierta por tu plan":pruebaActiva(x)?
+   "prueba gratis, quedan "+diasPrueba(x)+" días":"prueba vencida")+
+  " · "+x.productos.length+" producto(s) · "+x.facturas.length+" factura(s)</p>"+
+  "<p class='fila' style='margin-top:12px'><button class='btn' onclick=\"entrarCuenta('"+x.id+"')\">Entrar</button>"+
+  "<button class='btn-rojo fijo' onclick=\"eliminarCuenta('"+x.id+"')\">Eliminar cuenta</button></p></div>").join("")+
+ "<p style='margin-top:16px'><button class='btn-azul' onclick='document.getElementById(\"btnNuevaCuenta\").click()'>"+
+ "+ Crear cuenta nueva</button></p></div>";}
 
 function pintar(){
  pintarEncabezado();
  const c=cuenta();const main=document.getElementById("contenido");
+ if(estado.sesionCerrada){vistaCuentas(main);return;}
  if(!acceso(c)&&vista!=="planes"&&vista!=="ajustes"){
   main.innerHTML="<div class='tarjeta'><h1>Tu prueba gratis de 15 días terminó</h1>"+
   "<p class='suave'>Para seguir usando FacturaPro en esta cuenta elige un plan. "+
   "Un solo plan cubre todas tus cuentas. Tus datos siguen guardados en este dispositivo.</p>"+
   "<p style='margin-top:14px'><button class='btn' onclick=\"irA('planes')\">Ver planes: US$3/mes o US$29,40/año</button> "+
-  "<button class='btn-suave' onclick=\"irA('ajustes')\">Exportar respaldo</button></p></div>";return;}
+  "<button class='btn-suave' onclick=\"irA('ajustes')\">Exportar respaldo</button></p>"+
+  "<p class='fila' style='margin-top:10px'><button class='btn-suave' onclick='cerrarSesion()'>Cerrar sesión</button>"+
+  "<button class='btn-rojo fijo' onclick='eliminarCuenta()'>Eliminar mi cuenta</button></p></div>";return;}
  ({inicio:vistaInicio,facturar:vistaFacturar,inventario:vistaInventario,clientes:vistaClientes,
    gastos:vistaGastos,reportes:vistaReportes,cajeros:vistaCajeros,planes:vistaPlanes,
    ajustes:vistaAjustes,misFacturas:vistaMisFacturas}[vista]||vistaInicio)(main,c);
@@ -340,6 +385,8 @@ function mostrarNovedades(){
  "<li><b>Prueba gratis independiente</b> de 15 días por cada cuenta nueva.</li>"+
  "<li>Página web propia aparte por cuenta: US$88,74 una vez al año.</li>"+
  "<li><b>Código de barras propio</b> por producto, con etiquetas imprimibles para pegar y escanear al facturar.</li>"+
+ "<li><b>Cerrar sesión</b> vuelve a tus cuentas sin borrar datos; <b>eliminar mi cuenta</b> "+
+ "en Ajustes borra solo esa cuenta escribiendo ELIMINAR, para iniciar desde cero.</li>"+
  "<li>Datos locales en tu dispositivo, sin servidor. Haz respaldos en Ajustes.</li></ul>"+
  "<button class='btn' onclick='cerrarModal()'>Entendido</button>";
  m.classList.add("abierto");}
@@ -892,7 +939,13 @@ function vistaAjustes(main,c){
  "<p class='suave'>"+esc(c.negocio.nombre||"Sin nombre")+" · creada el "+
  new Date(c.creada).toLocaleDateString("es-DO")+" · "+
  (pruebaActiva(c)?"prueba gratis, quedan "+diasPrueba(c)+" días":"prueba vencida")+"</p>"+
- (estado.cuentas.length>1?"<p style='margin-top:10px'><button class='btn-rojo' onclick='borrarCuenta()'>Borrar esta cuenta</button></p>":"")+
+ "<p class='suave' style='margin-top:8px'><b>Cerrar sesión</b> vuelve a la pantalla de cuentas "+
+ "sin borrar ningún dato. <b>Eliminar mi cuenta</b> borra solo esta cuenta y todos sus datos "+
+ "de este dispositivo para iniciar desde cero, sin afectar tus demás cuentas"+
+ (estado.cuentas.length===1?"; como es la única cuenta, FacturaPro quedará como recién instalada":"")+
+ ".</p>"+
+ "<p class='fila' style='margin-top:12px'><button class='btn-suave' onclick='cerrarSesion()'>Cerrar sesión</button>"+
+ "<button class='btn-rojo fijo' onclick='eliminarCuenta()'>Eliminar mi cuenta</button></p>"+
  "</div>";}
 function guardarAjustes(){const c=cuenta();
  c.negocio.nombre=document.getElementById("ajNombre").value.trim();
@@ -914,20 +967,65 @@ function importarRespaldo(input){
  const lector=new FileReader();
  lector.onload=()=>{try{const e=JSON.parse(lector.result);
    if(!e||!Array.isArray(e.cuentas)||!e.cuentas.length)throw new Error("formato no válido");
-   estado=e;asegurarCodigosEstado(estado);carrito=[];cajeroActivo=null;guardar();pintar();
+   estado=e;estado.sesionCerrada=false;asegurarCodigosEstado(estado);
+   carrito=[];cajeroActivo=null;vista="inicio";guardar();pintar();
    aviso("Respaldo importado: "+estado.cuentas.length+" cuenta(s).","verde");}
   catch(err){aviso("No se pudo importar el respaldo: "+err.message,"roja");}};
  lector.readAsText(archivo);}
-function borrarCuenta(){const c=cuenta();
- if(!confirm("¿Borrar la cuenta «"+(c.negocio.nombre||"sin nombre")+
-  "» con todos sus datos de este dispositivo? Esto no se puede deshacer."))return;
- estado.cuentas=estado.cuentas.filter(x=>x.id!==c.id);
- estado.cuentaActiva=estado.cuentas[0].id;carrito=[];guardar();pintar();}
+let cuentaAEliminar="";
+function eliminarCuenta(id){
+ const c=estado.cuentas.find(x=>x.id===(id||estado.cuentaActiva))||cuenta();
+ cuentaAEliminar=c.id;
+ const ultima=estado.cuentas.length===1;
+ const m=document.getElementById("modalFondo"),caja=document.getElementById("modalCaja");
+ caja.className="modal";
+ caja.innerHTML="<h1>Eliminar mi cuenta</h1>"+
+ "<div class='alerta roja'>Esto borra para siempre la cuenta «"+
+ esc(c.negocio.nombre||"sin nombre")+"» y todos sus datos de este dispositivo: "+
+ c.productos.length+" producto(s), "+c.facturas.length+" factura(s), "+
+ c.clientes.length+" cliente(s), "+c.gastos.length+" gasto(s) y "+
+ c.cajeros.length+" cajero(s). No se puede deshacer.</div>"+
+ "<p class='suave'>"+(ultima?
+  "Es tu única cuenta: FacturaPro quedará como recién instalada, con una cuenta nueva "+
+  "y su prueba gratis de 15 días, para iniciar desde cero.":
+  "Tus demás cuentas no se afectan: quedan con todos sus datos y tu plan sigue igual.")+
+ " Si quieres guardar una copia, exporta primero el respaldo en Ajustes.</p>"+
+ "<label>Para confirmar, escribe ELIMINAR</label>"+
+ "<input id='confirmarEliminar' autocomplete='off' autocapitalize='characters' "+
+ "placeholder='ELIMINAR' oninput='validarEliminar()'>"+
+ "<p class='fila' style='margin-top:16px'>"+
+ "<button class='btn-rojo' id='btnConfirmarEliminar' disabled "+
+ "onclick='confirmarEliminarCuenta()'>Eliminar esta cuenta</button>"+
+ "<button class='btn-suave fijo' onclick='cerrarModal()'>Cancelar</button></p>";
+ m.classList.add("abierto");
+ const inp=document.getElementById("confirmarEliminar");if(inp)inp.focus();}
+function validarEliminar(){
+ const inp=document.getElementById("confirmarEliminar");
+ const btn=document.getElementById("btnConfirmarEliminar");
+ if(inp&&btn)btn.disabled=inp.value.trim()!=="ELIMINAR";}
+function confirmarEliminarCuenta(){
+ const inp=document.getElementById("confirmarEliminar");
+ if(!inp||inp.value.trim()!=="ELIMINAR"){
+  alert("Escribe ELIMINAR para confirmar que quieres borrar esta cuenta.");return;}
+ const id=cuentaAEliminar||estado.cuentaActiva;
+ const nombre=(estado.cuentas.find(x=>x.id===id)||{}).negocio;
+ const res=eliminarCuentaDeEstado(estado,id);
+ if(!res.eliminada){cerrarModal();return;}
+ cuentaAEliminar="";carrito=[];cajeroActivo=null;detenerCamara();
+ if(res.quedan===0){
+  estado=estadoNuevo();vista="inicio";guardar();cerrarModal();pintar();
+  mostrarOnboarding(false);return;}
+ const estabaCerrada=!!estado.sesionCerrada;
+ vista=estabaCerrada?"cuentas":"inicio";guardar();cerrarModal();pintar();
+ aviso("Cuenta «"+(nombre&&nombre.nombre?nombre.nombre:"sin nombre")+
+  "» eliminada. Tus demás cuentas quedaron intactas.","verde");
+ if(!estabaCerrada&&!cuenta().negocio.nombre)mostrarOnboarding(false);}
 
 /* ============ Arranque ============ */
 guardar();pintar();
-if(!cuenta().negocio.nombre)mostrarOnboarding(false);
-else if(estado.novedadesVistas!=="2.0.0"){estado.novedadesVistas="2.0.0";guardar();mostrarNovedades();}
+if(!estado.sesionCerrada){
+ if(!cuenta().negocio.nombre)mostrarOnboarding(false);
+ else if(estado.novedadesVistas!=="2.0.0"){estado.novedadesVistas="2.0.0";guardar();mostrarNovedades();}}
 </script>
 </body>
 </html>
