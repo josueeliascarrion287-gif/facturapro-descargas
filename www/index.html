@@ -291,18 +291,20 @@ function pintarEncabezado(){
  else if(cajeroActivo){ins.textContent="Cajero: "+cajeroActivo.nombre;ins.className="insignia ambar";}
  else if(planActivo()){ins.textContent="Plan "+estado.plan.tipo+" activo"+(estado.plan.inventarioPro?" + Inventario Pro":"");ins.className="insignia";}
  else if(pruebaActiva(c)){ins.textContent="Prueba gratis: "+diasPrueba(c)+" días";ins.className="insignia azul";}
- else{ins.textContent="Prueba vencida: elige un plan";ins.className="insignia roja";}
+ else{ins.textContent="Plan vencido: recarga en Planes";ins.className="insignia roja";}
  const nav=document.getElementById("navPrincipal");
+ const bloqueada=!cerrada&&!acceso(c);
  const visibles=cerrada?[["cuentas","Cuentas"]]:
+  bloqueada?[["planes","Planes"]]:
   cajeroActivo?[["facturar","Facturar"],["misFacturas","Mis facturas de hoy"]]:VISTAS;
  nav.innerHTML=visibles.map(v=>"<button class='"+(vista===v[0]?"activo":"")+
   "' onclick=\"irA('"+v[0]+"')\">"+v[1]+"</button>").join("")+
   (cajeroActivo?"<button onclick='salirCajero()'>Salir de caja</button>":"");
 }
-function irA(v){vista=v;detenerCamara();pintar();}
+function irA(v){if(!estado.sesionCerrada&&!acceso(cuenta()))v="planes";vista=v;detenerCamara();pintar();}
 document.getElementById("selectorCuenta").addEventListener("change",e=>{
  estado.cuentaActiva=e.target.value;estado.sesionCerrada=false;carrito=[];cajeroActivo=null;guardar();pintar();
- if(!cuenta().negocio.nombre)mostrarOnboarding(false);});
+ if(acceso(cuenta())&&!cuenta().negocio.nombre)mostrarOnboarding(false);});
 document.getElementById("btnNuevaCuenta").addEventListener("click",()=>{
  const c=cuentaNueva();estado.cuentas.push(c);estado.cuentaActiva=c.id;
  estado.sesionCerrada=false;carrito=[];cajeroActivo=null;vista="inicio";guardar();pintar();
@@ -317,7 +319,7 @@ function entrarCuenta(id){
  if(!estado.cuentas.some(x=>x.id===id))return;
  estado.cuentaActiva=id;estado.sesionCerrada=false;carrito=[];cajeroActivo=null;
  vista="inicio";guardar();pintar();
- if(!cuenta().negocio.nombre)mostrarOnboarding(false);}
+ if(acceso(cuenta())&&!cuenta().negocio.nombre)mostrarOnboarding(false);}
 function vistaCuentas(main){
  main.innerHTML="<div class='tarjeta'><h1>Tus cuentas</h1>"+
  "<p class='suave'>Sesión cerrada. Tus datos siguen guardados en este dispositivo: "+
@@ -337,14 +339,7 @@ function pintar(){
  pintarEncabezado();
  const c=cuenta();const main=document.getElementById("contenido");
  if(estado.sesionCerrada){vistaCuentas(main);return;}
- if(!acceso(c)&&vista!=="planes"&&vista!=="ajustes"){
-  main.innerHTML="<div class='tarjeta'><h1>Tu prueba gratis de 15 días terminó</h1>"+
-  "<p class='suave'>Para seguir usando FacturaPro en esta cuenta elige un plan. "+
-  "Un solo plan cubre todas tus cuentas. Tus datos siguen guardados en este dispositivo.</p>"+
-  "<p style='margin-top:14px'><button class='btn' onclick=\"irA('planes')\">Ver planes: US$3/mes o US$29,40/año</button> "+
-  "<button class='btn-suave' onclick=\"irA('ajustes')\">Exportar respaldo</button></p>"+
-  "<p class='fila' style='margin-top:10px'><button class='btn-suave' onclick='cerrarSesion()'>Cerrar sesión</button>"+
-  "<button class='btn-rojo fijo' onclick='eliminarCuenta()'>Eliminar mi cuenta</button></p></div>";return;}
+ if(!acceso(c)){vista="planes";vistaPlanes(main,c);return;}
  ({inicio:vistaInicio,facturar:vistaFacturar,inventario:vistaInventario,clientes:vistaClientes,
    gastos:vistaGastos,reportes:vistaReportes,cajeros:vistaCajeros,planes:vistaPlanes,
    ajustes:vistaAjustes,misFacturas:vistaMisFacturas}[vista]||vistaInicio)(main,c);
@@ -387,6 +382,9 @@ function mostrarNovedades(){
  "<li><b>Código de barras propio</b> por producto, con etiquetas imprimibles para pegar y escanear al facturar.</li>"+
  "<li><b>Cerrar sesión</b> vuelve a tus cuentas sin borrar datos; <b>eliminar mi cuenta</b> "+
  "en Ajustes borra solo esa cuenta escribiendo ELIMINAR, para iniciar desde cero.</li>"+
+ "<li><b>Recargar plan con efectivo</b> en Planes con tu código de invitación "+
+ "(el código define si es mensual o anual; Inventario Pro y página web a elegir). Si el plan o la prueba vence, "+
+ "la app se bloquea en Planes hasta recargar.</li>"+
  "<li>Datos locales en tu dispositivo, sin servidor. Haz respaldos en Ajustes.</li></ul>"+
  "<button class='btn' onclick='cerrarModal()'>Entendido</button>";
  m.classList.add("abierto");}
@@ -861,6 +859,27 @@ function vistaMisFacturas(main,c){
  tablaFacturas(f.slice().reverse())+"</div>";}
 
 /* ============ Planes ============ */
+function htmlRecargarEfectivo(grande){
+ return "<div style='border:3px solid var(--verde,#16a34a);border-radius:16px;padding:"+
+  (grande?"28px 22px":"20px") +";margin:"+(grande?"18px 0":"22px 0 6px")+";text-align:"+
+  (grande?"center":"left")+"'>"+
+  "<h2 style='font-size:"+(grande?"34px":"26px")+";margin:0 0 8px'>Recargar plan con efectivo</h2>"+
+  "<p class='suave'>Si pagaste en efectivo, escribe tu código de invitación. "+
+  "La duración la define el código (mensual o anual); solo elige si incluye Inventario Pro y página web. "+
+  "La app confirma si el código es correcto y el plan se activa en este dispositivo por ese tiempo. "+
+  "El código no se muestra en pantalla.</p>"+
+  "<label>Código de invitación</label>"+
+  "<input id='codigoInvitacion' type='password' autocomplete='off' autocapitalize='none' "+
+  "autocorrect='off' spellcheck='false' placeholder='Escribe tu código' "+
+  "style='font-size:"+(grande?"22px":"18px")+";padding:14px;text-align:center'>"+
+  "<div class='fila'>"+
+  "<div><label>Inventario Pro</label><select id='codigoPro'>"+
+  "<option value='no'>No</option><option value='si'>Sí</option></select></div>"+
+  "<div><label>Página web propia (esta cuenta)</label><select id='codigoWeb'>"+
+  "<option value='no'>No</option><option value='si'>Sí</option></select></div></div>"+
+  "<p style='margin-top:14px'><button class='btn' style='font-size:"+(grande?"22px":"18px")+
+  ";padding:16px 28px;width:100%' onclick='activarCodigoInvitacion()'>"+
+  "Confirmar código y recargar mi plan</button></p></div>";}
 function vistaPlanes(main,c){
  const webActiva=c.web.pagadaHasta>Date.now();
  main.innerHTML="<div class='tarjeta'><h1>Planes</h1>"+
@@ -871,7 +890,10 @@ function vistaPlanes(main,c){
    new Date(estado.plan.pagadoHasta).toLocaleDateString("es-DO")+
    (estado.plan.inventarioPro?", con Inventario Pro.":", sin Inventario Pro.")+"</div>"
   :pruebaActiva(c)?"<div class='alerta azul'>Esta cuenta está en prueba gratis: quedan "+diasPrueba(c)+" días.</div>"
-  :"<div class='alerta roja'>La prueba de esta cuenta terminó. Elige un plan para seguir.</div>")+
+  :"<div class='alerta roja' style='font-size:20px;padding:18px'><b>Tu plan o prueba venció.</b> "+
+   "La aplicación está bloqueada en Planes hasta que recargues tu plan. "+
+   "Tus datos siguen guardados en este dispositivo.</div>")+
+ (acceso(c)?"":htmlRecargarEfectivo(true))+
  "<div class='rejilla'>"+
  "<div class='plan'><h2>Mensual</h2><div class='precio'>US$3</div><p class='suave'>al mes · todas las cuentas</p>"+
  "<p style='margin-top:12px'><button class='btn' onclick=\"registrarPlan('mensual')\">Elegir mensual</button></p></div>"+
@@ -889,20 +911,7 @@ function vistaPlanes(main,c){
            :"web no activada en esta cuenta")+"</p>"+
  "<p style='margin-top:12px'><button class='btn-azul' onclick='activarWeb()'>Activar web de esta cuenta</button></p></div>"+
  "</div>"+
- "<h2>Tengo un código de invitación</h2>"+
- "<p class='suave'>Si pagaste en efectivo, escribe tu código de invitación y elige lo que pagaste. "+
- "El plan se activa en este dispositivo por ese tiempo.</p>"+
- "<label>Código de invitación</label>"+
- "<input id='codigoInvitacion' type='password' autocomplete='off' placeholder='Escribe tu código'>"+
- "<div class='fila'>"+
- "<div><label>Duración pagada</label><select id='codigoDuracion'>"+
- "<option value='mensual'>1 mes</option><option value='anual'>1 año</option></select></div>"+
- "<div><label>Inventario Pro</label><select id='codigoPro'>"+
- "<option value='no'>No</option><option value='si'>Sí</option></select></div>"+
- "<div><label>Página web propia (esta cuenta)</label><select id='codigoWeb'>"+
- "<option value='no'>No</option><option value='si'>Sí</option></select></div></div>"+
- "<p style='margin-top:12px'><button class='btn' onclick='activarCodigoInvitacion()'>"+
- "Activar con mi código</button></p>"+
+ (acceso(c)?htmlRecargarEfectivo(false):"")+
  "<div class='alerta ambar'>Nota honesta: esta versión guarda todo localmente y todavía no tiene pasarela "+
  "de pago real conectada. Al elegir un plan, el pago queda registrado en este dispositivo; el cobro real "+
  "se hará por las tiendas o la pasarela cuando estén conectadas.</div>"+
@@ -927,21 +936,26 @@ function huellaCodigo(str,seed){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;
 function activarCodigoInvitacion(){
  const campo=document.getElementById("codigoInvitacion");
  const codigo=(campo?campo.value:"").trim();
+ if(campo)campo.value="";
  const huella=[0,7,31,97].map(x=>huellaCodigo(codigo,x)).join(":");
- if(huella!=="fadcea8534fdae6c:54790bab1c0cd47c:31a3a0b5dfce3095:b5482500c030f59b"){
-  aviso("Ese código de invitación no es correcto. No se activó ningún plan.","rojo");return;}
- const duracion=document.getElementById("codigoDuracion").value;
+ const codigos={
+  "fadcea8534fdae6c:54790bab1c0cd47c:31a3a0b5dfce3095:b5482500c030f59b":{tipo:"mensual",dias:30},
+  "c199dd49b7d6ad78:e4d69c62ddb288aa:4f48845214c5b6e3:68692cfd1fd92dbb":{tipo:"anual",dias:365}};
+ const elegido=codigos[huella];
+ if(!elegido){
+  aviso("Código incorrecto. Revisa el código e inténtalo otra vez. No se activó ningún plan.","rojo");return;}
+ const duracion=elegido.tipo;
  const conPro=document.getElementById("codigoPro").value==="si";
  const conWeb=document.getElementById("codigoWeb").value==="si";
- const dias=duracion==="anual"?365:30;
+ const dias=elegido.dias;
  const desde=Math.max(Date.now(),estado.plan.pagadoHasta||0);
  estado.plan.tipo=duracion;
  estado.plan.pagadoHasta=desde+dias*DIA;
  estado.plan.inventarioPro=conPro;
  if(conWeb){const c=cuenta();
   c.web.pagadaHasta=Math.max(Date.now(),c.web.pagadaHasta||0)+dias*DIA;}
- guardar();pintar();
- aviso("Plan "+duracion+" activado con tu código hasta el "+
+ guardar();vista="inicio";pintar();
+ aviso("Código correcto. Plan "+duracion+" activado hasta el "+
   new Date(estado.plan.pagadoHasta).toLocaleDateString("es-DO")+
   (conPro?", con Inventario Pro":"")+(conWeb?", con página web en esta cuenta":"")+".","verde");}
 function activarPro(){if(estado.plan.inventarioPro)return;
@@ -1063,7 +1077,7 @@ function confirmarEliminarCuenta(){
 
 /* ============ Arranque ============ */
 guardar();pintar();
-if(!estado.sesionCerrada){
+if(!estado.sesionCerrada&&acceso(cuenta())){
  if(!cuenta().negocio.nombre)mostrarOnboarding(false);
  else if(estado.novedadesVistas!=="2.0.0"){estado.novedadesVistas="2.0.0";guardar();mostrarNovedades();}}
 </script>
