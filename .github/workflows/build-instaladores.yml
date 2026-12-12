@@ -1,4 +1,4 @@
-name: Compilar instaladores FacturaPro (RD$0)
+name: Compilar instaladores FacturaPro (venta firmada)
 on:
   workflow_dispatch:
   push:
@@ -15,11 +15,9 @@ jobs:
       - run: npm install
       - run: npm run dist:win
       - uses: actions/upload-artifact@v4
-        with: { name: facturapro-windows-exe, path: dist/*.exe }
-      - if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with: { files: dist/*.exe }
+        with: { name: facturapro-windows-exe, path: "dist/*.exe" }
   android-apk:
+    name: Android APK y AAB firmados
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +29,7 @@ jobs:
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
-      # APK de venta firmado con la llave propia guardada en GitHub Secrets.
+      # APK y AAB de venta firmados con la llave propia guardada en GitHub Secrets.
       # Si falta un secreto, se detiene: nunca cae a la llave de depuración.
       - name: Firmar con la llave propia de FacturaPro
         env:
@@ -52,6 +50,12 @@ jobs:
           import re
           ruta = Path('android/app/build.gradle')
           texto = ruta.read_text()
+          texto, n = re.subn(r'versionCode\s+\d+', 'versionCode 20000', texto, count=1)
+          if n != 1:
+              raise SystemExit('No se encontró versionCode en android/app/build.gradle')
+          texto, n = re.subn(r'versionName\s+"[^"]*"', 'versionName "2.0.0"', texto, count=1)
+          if n != 1:
+              raise SystemExit('No se encontró versionName en android/app/build.gradle')
           firma = '''
               signingConfigs {
                   release {
@@ -72,15 +76,35 @@ jobs:
           ruta.write_text(texto)
           PY
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/facturapro.keystore" >> "$GITHUB_ENV"
-      - name: Compilar APK firmado
+      - name: Compilar APK y AAB firmados
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: cd android && ./gradlew assembleRelease
+        run: cd android && ./gradlew assembleRelease bundleRelease
       - run: cp android/app/build/outputs/apk/release/app-release.apk FacturaPro.apk
+      - run: cp android/app/build/outputs/bundle/release/app-release.aab FacturaPro.aab
+      - run: test -s FacturaPro.apk && test -s FacturaPro.aab
       - uses: actions/upload-artifact@v4
         with: { name: facturapro-android-apk, path: FacturaPro.apk }
-      - if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with: { files: FacturaPro.apk }
+      - uses: actions/upload-artifact@v4
+        with: { name: facturapro-android-aab, path: FacturaPro.aab }
+  publicar-release:
+    name: Publicar Release de venta
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [windows-exe, android-apk]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: facturapro-windows-exe, path: release }
+      - uses: actions/download-artifact@v4
+        with: { name: facturapro-android-apk, path: release }
+      - uses: actions/download-artifact@v4
+        with: { name: facturapro-android-aab, path: release }
+      - run: ls -l release
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.exe
+            release/FacturaPro.apk
+            release/FacturaPro.aab
