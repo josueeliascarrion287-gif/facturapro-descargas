@@ -31,10 +31,54 @@ jobs:
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
-      # APK de prueba firmado con llave de depuración: instalable directo, RD$0.
-      # Para vender, generar llave propia y assembleRelease (ver GUIA).
-      - run: cd android && ./gradlew assembleDebug
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk FacturaPro.apk
+      # APK de venta firmado con la llave propia guardada en GitHub Secrets.
+      # Si falta un secreto, se detiene: nunca cae a la llave de depuración.
+      - name: Firmar con la llave propia de FacturaPro
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for nombre in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!nombre}" ]; then
+              echo "Falta el secreto $nombre en GitHub. No se compila sin la llave propia."
+              exit 1
+            fi
+          done
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/facturapro.keystore"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          ruta = Path('android/app/build.gradle')
+          texto = ruta.read_text()
+          firma = '''
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv('ANDROID_KEYSTORE_PATH'))
+                      storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                      keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                      keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+                  }
+              }
+          '''
+          if 'signingConfigs' not in texto:
+              texto, n = re.subn(r'(\n\s*buildTypes\s*\{)', firma + r'\1', texto, count=1)
+              if n != 1:
+                  raise SystemExit('No se encontró buildTypes en android/app/build.gradle')
+          texto, n = re.subn(r'(buildTypes\s*\{\s*release\s*\{)', r'\1\n            signingConfig signingConfigs.release', texto, count=1)
+          if n != 1:
+              raise SystemExit('No se encontró buildTypes.release en android/app/build.gradle')
+          ruta.write_text(texto)
+          PY
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/facturapro.keystore" >> "$GITHUB_ENV"
+      - name: Compilar APK firmado
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: cd android && ./gradlew assembleRelease
+      - run: cp android/app/build/outputs/apk/release/app-release.apk FacturaPro.apk
       - uses: actions/upload-artifact@v4
         with: { name: facturapro-android-apk, path: FacturaPro.apk }
       - if: startsWith(github.ref, 'refs/tags/')
