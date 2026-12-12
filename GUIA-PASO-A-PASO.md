@@ -9,7 +9,7 @@ aprobación de Josue. No se gastó dinero ni se creó ninguna cuenta.
   directo del contenido web al sistema), nombre FacturaPro.
 - `capacitor.config.json`: app Android `com.facturapro.app`, nombre FacturaPro.
 - `package.json`: Electron + electron-builder (instalador NSIS
-  `FacturaPro-Setup-1.8.0.exe`) y Capacitor para Android.
+  `FacturaPro-Setup-1.9.0.exe`) y Capacitor para Android.
 - `build/icon.png` y `assets/icon.png`: icono oficial 1024×1024 (el mismo de
   la foto de perfil del canal @FacturaProRD).
 - `www/index.html`: pantalla de arranque con marca y precios. **Ojo:** es solo
@@ -52,8 +52,8 @@ nube, más la activación de licencia cuando paguen.
    `facturapro-android-apk` y probarlos: el .exe en una computadora Windows
    y el .apk en un teléfono Android.
 6. Cuando la prueba pase, crear la versión pública: pestaña **Releases** →
-   «Draft a new release» → etiqueta `v1.8.0` → adjuntar
-   `FacturaPro-Setup-1.8.0.exe` y `FacturaPro.apk` → publicar. Eso es el
+   «Draft a new release» → etiqueta `v1.9.0` → adjuntar
+   `FacturaPro-Setup-1.9.0.exe` y `FacturaPro.apk` → publicar. Eso es el
    servidor de descargas, RD$0, con historial de versiones.
 7. Copiar los enlaces reales usando `enlaces-descargas.plantilla.json` y
    pegarlos en FacturaPro, sección Descargas (acción `savereleasecenter`):
@@ -91,6 +91,6 @@ nube, más la activación de licencia cuando paguen.
 
 Josue crea su cuenta gratis de GitHub y dice su nombre de usuario. Con eso
 se sube esta estructura, se corre Actions, se prueban .exe y .apk, se publica
-la Release v1.8.0 y se pegan los 3 enlaces en Descargas de FacturaPro.
+la Release v1.9.0 y se pegan los 3 enlaces en Descargas de FacturaPro.
 En paralelo hay que construir la versión independiente de la app en `www/`
 antes de ofrecer el instalador a clientes.
