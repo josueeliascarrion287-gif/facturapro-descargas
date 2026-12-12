@@ -889,6 +889,20 @@ function vistaPlanes(main,c){
            :"web no activada en esta cuenta")+"</p>"+
  "<p style='margin-top:12px'><button class='btn-azul' onclick='activarWeb()'>Activar web de esta cuenta</button></p></div>"+
  "</div>"+
+ "<h2>Tengo un código de invitación</h2>"+
+ "<p class='suave'>Si pagaste en efectivo, escribe tu código de invitación y elige lo que pagaste. "+
+ "El plan se activa en este dispositivo por ese tiempo.</p>"+
+ "<label>Código de invitación</label>"+
+ "<input id='codigoInvitacion' type='password' autocomplete='off' placeholder='Escribe tu código'>"+
+ "<div class='fila'>"+
+ "<div><label>Duración pagada</label><select id='codigoDuracion'>"+
+ "<option value='mensual'>1 mes</option><option value='anual'>1 año</option></select></div>"+
+ "<div><label>Inventario Pro</label><select id='codigoPro'>"+
+ "<option value='no'>No</option><option value='si'>Sí</option></select></div>"+
+ "<div><label>Página web propia (esta cuenta)</label><select id='codigoWeb'>"+
+ "<option value='no'>No</option><option value='si'>Sí</option></select></div></div>"+
+ "<p style='margin-top:12px'><button class='btn' onclick='activarCodigoInvitacion()'>"+
+ "Activar con mi código</button></p>"+
  "<div class='alerta ambar'>Nota honesta: esta versión guarda todo localmente y todavía no tiene pasarela "+
  "de pago real conectada. Al elegir un plan, el pago queda registrado en este dispositivo; el cobro real "+
  "se hará por las tiendas o la pasarela cuando estén conectadas.</div>"+
@@ -904,6 +918,32 @@ function registrarPlan(tipo){
  guardar();pintar();
  aviso("Plan "+tipo+" registrado para todas tus cuentas hasta el "+
   new Date(estado.plan.pagadoHasta).toLocaleDateString("es-DO")+".","verde");}
+function huellaCodigo(str,seed){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;
+ for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);
+  h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}
+ h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+ h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+ return (h2>>>0).toString(16).padStart(8,"0")+(h1>>>0).toString(16).padStart(8,"0");}
+function activarCodigoInvitacion(){
+ const campo=document.getElementById("codigoInvitacion");
+ const codigo=(campo?campo.value:"").trim();
+ const huella=[0,7,31,97].map(x=>huellaCodigo(codigo,x)).join(":");
+ if(huella!=="fadcea8534fdae6c:54790bab1c0cd47c:31a3a0b5dfce3095:b5482500c030f59b"){
+  aviso("Ese código de invitación no es correcto. No se activó ningún plan.","rojo");return;}
+ const duracion=document.getElementById("codigoDuracion").value;
+ const conPro=document.getElementById("codigoPro").value==="si";
+ const conWeb=document.getElementById("codigoWeb").value==="si";
+ const dias=duracion==="anual"?365:30;
+ const desde=Math.max(Date.now(),estado.plan.pagadoHasta||0);
+ estado.plan.tipo=duracion;
+ estado.plan.pagadoHasta=desde+dias*DIA;
+ estado.plan.inventarioPro=conPro;
+ if(conWeb){const c=cuenta();
+  c.web.pagadaHasta=Math.max(Date.now(),c.web.pagadaHasta||0)+dias*DIA;}
+ guardar();pintar();
+ aviso("Plan "+duracion+" activado con tu código hasta el "+
+  new Date(estado.plan.pagadoHasta).toLocaleDateString("es-DO")+
+  (conPro?", con Inventario Pro":"")+(conWeb?", con página web en esta cuenta":"")+".","verde");}
 function activarPro(){if(estado.plan.inventarioPro)return;
  if(!confirm("Agregar Inventario Pro (+US$0,50 extra) a tu plan?"))return;
  estado.plan.inventarioPro=true;guardar();pintar();}
