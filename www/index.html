@@ -1,13 +1,814 @@
-<!doctype html>
-<html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FacturaPro</title>
-<style>body{font-family:system-ui,sans-serif;background:#0b2a5b;color:#fff;margin:0;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px}img{width:160px;border-radius:28px}main{max-width:560px}.aviso{background:#fff;color:#123;border-radius:16px;padding:16px;text-align:left}</style>
-</head><body><main>
-<img src="icon.png" alt="FacturaPro">
-<h1>FacturaPro</h1>
-<p>Facturación e inventario profesional<br>Prueba gratis 15 días · US$3/mes · US$29,40/año</p>
-<div class="aviso"><strong>Pantalla de arranque del instalador.</strong>
-<p>Este paquete ya tiene nombre, icono y estructura para Windows (.exe) y Android (.apk), pero todavía NO contiene la aplicación completa de facturación. Antes de venderlo hay que copiar aquí la versión independiente de FacturaPro (fuera de Muse), con sus datos locales o en la nube y la activación de licencia. No se debe publicar este arranque como si fuera el programa terminado.</p>
-<p><a href="https://www.youtube.com/@FacturaProRD">Ver los anuncios en YouTube</a></p></div>
-</main></body></html>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2a5b">
+<title>FacturaPro 2.0.0 — Facturación e inventario profesional</title>
+<style>
+:root{--azul:#0b2a5b;--azul2:#123a7a;--verde:#16a34a;--verde2:#22c55e;--fondo:#eef2f7;--tarjeta:#fff;--texto:#14213d;--suave:#5b6b82;--borde:#d7e0ec;--rojo:#dc2626;--ambar:#d97706;--radio:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fondo);color:var(--texto);font-size:16px}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:10px;padding:10px 16px;font-weight:600}
+.btn{background:var(--verde);color:#fff}.btn:hover{background:#12813d}
+.btn-azul{background:var(--azul);color:#fff}.btn-suave{background:#e6edf6;color:var(--azul)}
+.btn-rojo{background:#fee2e2;color:var(--rojo)}.btn:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--borde);border-radius:10px;background:#fff;color:var(--texto)}
+label{display:block;font-size:.85rem;font-weight:600;color:var(--suave);margin:10px 0 4px}
+header{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff;padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;position:sticky;top:0;z-index:20}
+.logo{display:flex;align-items:center;gap:10px;font-size:1.35rem;font-weight:800}
+.logo img{width:42px;height:42px;border-radius:10px;background:#fff;object-fit:contain}
+.logo small{display:block;font-size:.72rem;font-weight:500;opacity:.85}
+header .espacio{flex:1}
+header select{width:auto;max-width:240px}
+.insignia{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.75rem;font-weight:700;background:#dcfce7;color:#166534}
+.insignia.ambar{background:#fef3c7;color:#92400e}.insignia.roja{background:#fee2e2;color:#991b1b}.insignia.azul{background:#dbeafe;color:#1e40af}
+nav{background:#fff;border-bottom:1px solid var(--borde);display:flex;gap:4px;overflow-x:auto;padding:8px 12px;position:sticky;top:70px;z-index:19}
+nav button{background:transparent;color:var(--suave);white-space:nowrap;padding:9px 14px}
+nav button.activo{background:var(--azul);color:#fff}
+main{max-width:1180px;margin:0 auto;padding:18px 14px 60px}
+.tarjeta{background:var(--tarjeta);border:1px solid var(--borde);border-radius:var(--radio);padding:18px;margin-bottom:16px;box-shadow:0 2px 10px rgba(11,42,91,.06)}
+h1{font-size:1.5rem;margin-bottom:6px}h2{font-size:1.15rem;margin-bottom:10px}h3{font-size:1rem;margin:12px 0 6px}
+.suave{color:var(--suave)}.pequeno{font-size:.85rem}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.cifra{font-size:1.7rem;font-weight:800;color:var(--azul)}
+.fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.fila>*{flex:1}.fila>.fijo{flex:0 0 auto}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--borde);font-size:.94rem;vertical-align:top}
+th{color:var(--suave);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.alerta{border-radius:12px;padding:12px 14px;margin:10px 0;font-weight:600}
+.alerta.roja{background:#fee2e2;color:#991b1b}.alerta.ambar{background:#fef3c7;color:#92400e}.alerta.verde{background:#dcfce7;color:#166534}.alerta.azul{background:#dbeafe;color:#1e40af}
+.modal-fondo{position:fixed;inset:0;background:rgba(8,20,40,.62);display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:22px 12px;z-index:50}
+.modal-fondo.abierto{display:flex}
+.modal{background:#fff;border-radius:18px;max-width:640px;width:100%;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.modal.ancho{max-width:820px}
+.plan{border:2px solid var(--borde);border-radius:16px;padding:18px;text-align:center}
+.plan.destacado{border-color:var(--verde);background:#f0fdf4}
+.plan .precio{font-size:2rem;font-weight:800;color:var(--azul)}
+#facturaImprimible{background:#fff;color:#111;padding:22px;border:1px solid var(--borde);border-radius:12px}
+#facturaImprimible table th,#facturaImprimible table td{border-bottom:1px dashed #bbb}
+video#camara{width:100%;border-radius:12px;background:#000;display:none;margin-top:10px}
+footer{text-align:center;color:var(--suave);padding:22px;font-size:.85rem}
+@media(max-width:640px){nav{top:118px}.cifra{font-size:1.35rem}th,td{padding:7px 5px;font-size:.88rem}}
+@media print{body>*{display:none!important}#zonaImpresion{display:block!important;position:static} .modal-fondo{display:none!important}}
+#zonaImpresion{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><img id="logoApp" src="icon.png" alt="" onerror="this.style.display='none'"><div>FacturaPro<small>Facturación e inventario profesional · v2.0.0</small></div></div>
+  <div class="espacio"></div>
+  <span id="insigniaPlan" class="insignia azul">Cargando…</span>
+  <select id="selectorCuenta" title="Cambiar de cuenta / negocio" aria-label="Cambiar de cuenta"></select>
+  <button class="btn-suave fijo" id="btnNuevaCuenta">+ Cuenta</button>
+</header>
+<nav id="navPrincipal"></nav>
+<main id="contenido"></main>
+<footer>FacturaPro 2.0.0 · Tus datos se guardan localmente en este dispositivo, sin servidor.</footer>
+
+<div class="modal-fondo" id="modalFondo"><div class="modal" id="modalCaja"></div></div>
+<div id="zonaImpresion"></div>
+
+<script>
+"use strict";
+/* ============ QR (generador autónomo, modo byte, corrección M) ============ */
+const QR=(function(){
+const ECC_POR_BLOQUE=[-1,10,16,26,18,24,16,18,22,22,26];
+const NUM_BLOQUES=[-1,1,1,1,2,2,4,4,4,5,5];
+const ALINEACION=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+function modulosCrudos(v){let r=(16*v+128)*v+64;if(v>=2){const n=Math.floor(v/7)+2;r-=(25*n-10)*n-55;if(v>=7)r-=36;}return r;}
+function codewordsDatos(v){return Math.floor(modulosCrudos(v)/8)-ECC_POR_BLOQUE[v]*NUM_BLOQUES[v];}
+function rsDivisor(grado){const res=new Array(grado).fill(0);res[grado-1]=1;let raiz=1;
+ for(let i=0;i<grado;i++){for(let j=0;j<res.length;j++){res[j]=gfMul(res[j],raiz);if(j+1<res.length)res[j]^=res[j+1];}raiz=gfMul(raiz,0x02);}return res;}
+function rsResto(datos,div){const res=new Array(div.length).fill(0);
+ for(const b of datos){const factor=b^res.shift();res.push(0);for(let i=0;i<div.length;i++)res[i]^=gfMul(div[i],factor);}return res;}
+function gfMul(x,y){let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);if(((y>>>i)&1)!==0)z^=x;}return z;}
+function generar(texto){
+ const bytes=Array.from(new TextEncoder().encode(texto));
+ let version=1;
+ for(;version<=10;version++){const capBits=codewordsDatos(version)*8;const cab=4+(version<=9?8:16);
+  if(cab+bytes.length*8<=capBits)break;}
+ if(version>10)throw new Error("Texto demasiado largo para el QR");
+ const capBits=codewordsDatos(version)*8;const bits=[];
+ const poner=(val,len)=>{for(let i=len-1;i>=0;i--)bits.push((val>>>i)&1);};
+ poner(0x4,4);poner(bytes.length,version<=9?8:16);
+ for(const b of bytes)poner(b,8);
+ poner(0,Math.min(4,capBits-bits.length));
+ while(bits.length%8!==0)bits.push(0);
+ for(let pad=0xEC;bits.length<capBits;pad^=0xEC^0x11)poner(pad,8);
+ const datos=[];for(let i=0;i<bits.length;i+=8){let b=0;for(let j=0;j<8;j++)b=(b<<1)|bits[i+j];datos.push(b);}
+ const numBloques=NUM_BLOQUES[version],eccLen=ECC_POR_BLOQUE[version];
+ const totalCW=Math.floor(modulosCrudos(version)/8);
+ const bloquesCortos=numBloques-totalCW%numBloques;
+ const cwBloqueCorto=Math.floor(totalCW/numBloques);
+ const divisor=rsDivisor(eccLen);const bloques=[];let k=0;
+ for(let i=0;i<numBloques;i++){const datLen=cwBloqueCorto-eccLen+(i<bloquesCortos?0:1);
+  const dat=datos.slice(k,k+datLen);k+=datLen;
+  const ecc=rsResto(dat,divisor);
+  if(i<bloquesCortos)dat.push(0);
+  bloques.push(dat.concat(ecc));}
+ const resultado=[];
+ for(let i=0;i<bloques[0].length;i++)for(let j=0;j<bloques.length;j++)
+  if(i!==cwBloqueCorto-eccLen||j>=bloquesCortos)resultado.push(bloques[j][i]);
+ const tam=version*4+17;
+ const mod=Array.from({length:tam},()=>new Array(tam).fill(false));
+ const func=Array.from({length:tam},()=>new Array(tam).fill(false));
+ const setF=(x,y,osc)=>{if(x>=0&&x<tam&&y>=0&&y<tam){mod[y][x]=osc;func[y][x]=true;}};
+ for(let i=0;i<tam;i++){setF(6,i,i%2===0);setF(i,6,i%2===0);}
+ const buscador=(x,y)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+   const d=Math.max(Math.abs(dx),Math.abs(dy));setF(x+dx,y+dy,d!==2&&d!==4);}};
+ buscador(3,3);buscador(tam-4,3);buscador(3,tam-4);
+ const pos=ALINEACION[version-1];
+ for(let i=0;i<pos.length;i++)for(let j=0;j<pos.length;j++){
+   if(!((i===0&&j===0)||(i===0&&j===pos.length-1)||(i===pos.length-1&&j===0)))
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)
+     setF(pos[j]+dx,pos[i]+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);}
+ for(let i=0;i<6;i++)setF(8,i,true);
+ setF(8,7,true);setF(8,8,true);setF(7,8,true);
+ for(let i=9;i<15;i++)setF(14-i,8,true);
+ for(let i=0;i<8;i++)setF(tam-1-i,8,true);
+ for(let i=8;i<15;i++)setF(8,tam-15+i,true);
+ setF(8,tam-8,true);
+ if(version>=7){let rem=version;for(let i=0;i<12;i++)rem=(rem<<1)^((rem>>>11)*0x1F25);
+   const bitsV=version<<12|rem;
+   for(let i=0;i<18;i++){const bit=((bitsV>>>i)&1)!==0;
+     setF(tam-11+i%3,Math.floor(i/3),bit);setF(Math.floor(i/3),tam-11+i%3,bit);}}
+ let i=0;
+ for(let der=tam-1;der>=1;der-=2){if(der===6)der=5;
+  for(let vert=0;vert<tam;vert++)for(let j=0;j<2;j++){
+   const x=der-j;const arriba=((der+1)&2)===0;const y=arriba?tam-1-vert:vert;
+   if(!func[y][x]){let bit=false;
+    if(i<resultado.length*8)bit=((resultado[i>>>3]>>>(7-(i&7)))&1)!==0;
+    if((x+y)%2===0)bit=!bit;
+    mod[y][x]=bit;i++;}}}
+ let remF=0;const datosF=0<<3|0;
+ for(let n=0;n<10;n++)remF=(remF<<1)^(((remF>>>9)*0x537));
+ const bitsF=(datosF<<10|remF)^0x5412;
+ const getBit=(x,n)=>((x>>>n)&1)!==0;
+ for(let n=0;n<=5;n++)setF(8,n,getBit(bitsF,n));
+ setF(8,7,getBit(bitsF,6));setF(8,8,getBit(bitsF,7));setF(7,8,getBit(bitsF,8));
+ for(let n=9;n<15;n++)setF(14-n,8,getBit(bitsF,n));
+ for(let n=0;n<8;n++)setF(tam-1-n,8,getBit(bitsF,n));
+ for(let n=8;n<15;n++)setF(8,tam-15+n,getBit(bitsF,n));
+ setF(8,tam-8,true);
+ return mod;
+}
+function dibujar(canvas,texto){const mod=generar(texto);const tam=mod.length;
+ const escala=Math.max(2,Math.floor(220/(tam+8)));const borde=4;
+ canvas.width=canvas.height=(tam+borde*2)*escala;
+ const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle="#000";
+ for(let y=0;y<tam;y++)for(let x=0;x<tam;x++)if(mod[y][x])
+  ctx.fillRect((x+borde)*escala,(y+borde)*escala,escala,escala);}
+return{dibujar};
+})();
+
+/* ============ Estado local ============ */
+const CLAVE="facturapro_v200";
+const DIA=86400000;
+let estado=cargar();
+let vista="inicio";
+let carrito=[];
+let cajeroActivo=null;
+let camaraStream=null;
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function cuentaNueva(){return{id:uid(),creada:Date.now(),pruebaInicio:Date.now(),
+ negocio:{nombre:"",telefono:"",correo:"",direccion:"",logo:""},
+ productos:[],facturas:[],clientes:[],gastos:[],cajeros:[],
+ ncf:{B02:1,B01:1,B14:1,B15:1},numFactura:1,
+ web:{pagadaHasta:0},ajustes:{itbis:18,pie:"¡Gracias por su compra!",pinDueno:""}};}
+function estadoNuevo(){const c=cuentaNueva();return{version:"2.0.0",
+ plan:{tipo:"",pagadoHasta:0,inventarioPro:false},
+ cuentas:[c],cuentaActiva:c.id,novedadesVistas:""};}
+function cargar(){try{const raw=localStorage.getItem(CLAVE);
+ if(raw){const e=JSON.parse(raw);if(e&&Array.isArray(e.cuentas)&&e.cuentas.length)return e;}}catch(err){}
+ return estadoNuevo();}
+function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(estado));}
+ catch(err){aviso("No se pudo guardar en este dispositivo: "+err.message,"roja");}}
+function cuenta(){return estado.cuentas.find(c=>c.id===estado.cuentaActiva)||estado.cuentas[0];}
+function planActivo(){return estado.plan.pagadoHasta>Date.now();}
+function pruebaActiva(c){return Date.now()-c.pruebaInicio<15*DIA;}
+function diasPrueba(c){return Math.max(0,Math.ceil(15-(Date.now()-c.pruebaInicio)/DIA));}
+function acceso(c){return planActivo()||pruebaActiva(c);}
+function tienePro(c){return pruebaActiva(c)||(planActivo()&&estado.plan.inventarioPro);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function dinero(n){return "RD$ "+Number(n||0).toLocaleString("es-DO",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fecha(ts){return new Date(ts).toLocaleString("es-DO",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});}
+function parseNum(v){if(typeof v==="number")return v;let s=String(v||"").trim().replace(/\s/g,"").replace(/RD\$/i,"");
+ if(!s)return 0;
+ if(s.includes(".")&&s.includes(",")){const dec=s.lastIndexOf(",")>s.lastIndexOf(".")?",":".";
+  s=s.split(dec===","?".":",").join("").replace(dec,".");}
+ else if(s.includes(",")){s=/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)?s.replace(/,/g,""):s.replace(",",".");}
+ const n=parseFloat(s);return isNaN(n)?0:n;}
+function hashPin(pin){let h=5381;for(let i=0;i<pin.length;i++)h=((h<<5)+h+pin.charCodeAt(i))>>>0;return "h"+h;}
+function aviso(msg,tipo){const m=document.getElementById("modalFondo"),c=document.getElementById("modalCaja");
+ c.className="modal";c.innerHTML="<div class='alerta "+(tipo||"azul")+"'>"+esc(msg)+"</div>"+
+ "<button class='btn' onclick='cerrarModal()'>Entendido</button>";m.classList.add("abierto");}
+function cerrarModal(){document.getElementById("modalFondo").classList.remove("abierto");detenerCamara();}
+document.getElementById("modalFondo").addEventListener("click",e=>{if(e.target.id==="modalFondo")cerrarModal();});
+</script>
+<script>
+/* ============ Navegación y encabezado ============ */
+const VISTAS=[["inicio","Inicio"],["facturar","Facturar"],["inventario","Inventario"],
+["clientes","Clientes"],["gastos","Gastos"],["reportes","Reportes"],["cajeros","Cajeros"],
+["planes","Planes"],["ajustes","Ajustes y respaldo"]];
+function pintarEncabezado(){
+ const c=cuenta();const sel=document.getElementById("selectorCuenta");
+ sel.innerHTML=estado.cuentas.map(x=>"<option value='"+x.id+"'"+(x.id===c.id?" selected":"")+">"+
+  esc(x.negocio.nombre||"Cuenta sin nombre")+"</option>").join("");
+ const ins=document.getElementById("insigniaPlan");
+ if(cajeroActivo){ins.textContent="Cajero: "+cajeroActivo.nombre;ins.className="insignia ambar";}
+ else if(planActivo()){ins.textContent="Plan "+estado.plan.tipo+" activo"+(estado.plan.inventarioPro?" + Inventario Pro":"");ins.className="insignia";}
+ else if(pruebaActiva(c)){ins.textContent="Prueba gratis: "+diasPrueba(c)+" días";ins.className="insignia azul";}
+ else{ins.textContent="Prueba vencida: elige un plan";ins.className="insignia roja";}
+ const nav=document.getElementById("navPrincipal");
+ const visibles=cajeroActivo?[["facturar","Facturar"],["misFacturas","Mis facturas de hoy"]]:VISTAS;
+ nav.innerHTML=visibles.map(v=>"<button class='"+(vista===v[0]?"activo":"")+
+  "' onclick=\"irA('"+v[0]+"')\">"+v[1]+"</button>").join("")+
+  (cajeroActivo?"<button onclick='salirCajero()'>Salir de caja</button>":"");
+}
+function irA(v){vista=v;detenerCamara();pintar();}
+document.getElementById("selectorCuenta").addEventListener("change",e=>{
+ estado.cuentaActiva=e.target.value;carrito=[];cajeroActivo=null;guardar();pintar();
+ if(!cuenta().negocio.nombre)mostrarOnboarding(false);});
+document.getElementById("btnNuevaCuenta").addEventListener("click",()=>{
+ const c=cuentaNueva();estado.cuentas.push(c);estado.cuentaActiva=c.id;carrito=[];guardar();pintar();
+ mostrarOnboarding(true);});
+
+function pintar(){
+ pintarEncabezado();
+ const c=cuenta();const main=document.getElementById("contenido");
+ if(!acceso(c)&&vista!=="planes"&&vista!=="ajustes"){
+  main.innerHTML="<div class='tarjeta'><h1>Tu prueba gratis de 15 días terminó</h1>"+
+  "<p class='suave'>Para seguir usando FacturaPro en esta cuenta elige un plan. "+
+  "Un solo plan cubre todas tus cuentas. Tus datos siguen guardados en este dispositivo.</p>"+
+  "<p style='margin-top:14px'><button class='btn' onclick=\"irA('planes')\">Ver planes: US$3/mes o US$29,40/año</button> "+
+  "<button class='btn-suave' onclick=\"irA('ajustes')\">Exportar respaldo</button></p></div>";return;}
+ ({inicio:vistaInicio,facturar:vistaFacturar,inventario:vistaInventario,clientes:vistaClientes,
+   gastos:vistaGastos,reportes:vistaReportes,cajeros:vistaCajeros,planes:vistaPlanes,
+   ajustes:vistaAjustes,misFacturas:vistaMisFacturas}[vista]||vistaInicio)(main,c);
+}
+
+/* ============ Onboarding y novedades ============ */
+function mostrarOnboarding(esNueva){
+ const c=cuenta();const m=document.getElementById("modalFondo"),caja=document.getElementById("modalCaja");
+ caja.className="modal";
+ caja.innerHTML="<h1>"+(esNueva?"Nueva cuenta":"Bienvenido a FacturaPro")+"</h1>"+
+ "<p class='suave'>Completa los datos de tu negocio. Saldrán en tus facturas. "+
+ "Esta cuenta tiene su prueba gratis independiente de 15 días, con todo incluido excepto la página web propia.</p>"+
+ "<label>Nombre del negocio *</label><input id='obNombre' value='"+esc(c.negocio.nombre)+"'>"+
+ "<label>Teléfono</label><input id='obTelefono' inputmode='tel' value='"+esc(c.negocio.telefono)+"'>"+
+ "<label>Correo</label><input id='obCorreo' inputmode='email' value='"+esc(c.negocio.correo)+"'>"+
+ "<label>Dirección</label><input id='obDireccion' value='"+esc(c.negocio.direccion)+"'>"+
+ "<label>Logo del negocio (imagen)</label><input id='obLogo' type='file' accept='image/*'>"+
+ "<p style='margin-top:16px' class='fila'><button class='btn' onclick='guardarOnboarding()'>Guardar y empezar</button>"+
+ "<button class='btn-suave fijo' onclick='cerrarModal()'>Ahora no</button></p>";
+ m.classList.add("abierto");}
+function guardarOnboarding(){
+ const c=cuenta();const nombre=document.getElementById("obNombre").value.trim();
+ if(!nombre){alert("Escribe el nombre del negocio.");return;}
+ c.negocio.nombre=nombre;c.negocio.telefono=document.getElementById("obTelefono").value.trim();
+ c.negocio.correo=document.getElementById("obCorreo").value.trim();
+ c.negocio.direccion=document.getElementById("obDireccion").value.trim();
+ const archivo=document.getElementById("obLogo").files[0];
+ const fin=()=>{guardar();cerrarModal();pintar();};
+ if(archivo){const lector=new FileReader();
+  lector.onload=()=>{c.negocio.logo=lector.result;fin();};lector.readAsDataURL(archivo);}
+ else fin();}
+function mostrarNovedades(){
+ const m=document.getElementById("modalFondo"),caja=document.getElementById("modalCaja");
+ caja.className="modal";
+ caja.innerHTML="<h1>Novedades de FacturaPro 2.0.0</h1><ul style='margin:12px 0 12px 20px;line-height:1.7'>"+
+ "<li><b>Varias cuentas</b>, una por negocio, con datos separados.</li>"+
+ "<li><b>Un solo plan</b> US$3/mes o US$29,40/año cubre todas las cuentas.</li>"+
+ "<li><b>Prueba gratis independiente</b> de 15 días por cada cuenta nueva.</li>"+
+ "<li>Página web propia aparte por cuenta: US$88,74 una vez al año.</li>"+
+ "<li>Datos locales en tu dispositivo, sin servidor. Haz respaldos en Ajustes.</li></ul>"+
+ "<button class='btn' onclick='cerrarModal()'>Entendido</button>";
+ m.classList.add("abierto");}
+
+/* ============ Inicio ============ */
+function ventasDesde(c,ts){return c.facturas.filter(f=>f.fecha>=ts);}
+function vistaInicio(main,c){
+ const hoy=new Date();hoy.setHours(0,0,0,0);
+ const fHoy=ventasDesde(c,hoy.getTime()),f30=ventasDesde(c,Date.now()-30*DIA);
+ const suma=a=>a.reduce((s,f)=>s+f.total,0);
+ const bajo=c.productos.filter(p=>p.stock<=5);
+ const perdida=c.productos.filter(p=>p.costo>p.precio&&p.precio>0);
+ main.innerHTML="<div class='tarjeta'><h1>"+esc(c.negocio.nombre||"Tu negocio")+"</h1>"+
+ "<p class='suave'>"+new Date().toLocaleDateString("es-DO",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+
+ " · Facturación automática · NCF · ITBIS · QR · Escáner</p>"+
+ (planActivo()?"<div class='alerta verde'>Plan "+esc(estado.plan.tipo)+" activo para todas tus cuentas hasta el "+
+   new Date(estado.plan.pagadoHasta).toLocaleDateString("es-DO")+".</div>"
+  :"<div class='alerta azul'>Prueba gratis de esta cuenta: te quedan "+diasPrueba(c)+" días, con todo incluido excepto la página web.</div>")+
+ (perdida.length?"<div class='alerta roja'>Ojo: "+perdida.length+" producto(s) se venden a pérdida (costo mayor que precio): "+
+   perdida.map(p=>esc(p.nombre)).join(", ")+".</div>":"")+
+ "<p class='fila'><button class='btn' onclick=\"irA('facturar')\">Facturar ahora</button>"+
+ "<button class='btn-azul' onclick=\"irA('inventario')\">Inventario</button>"+
+ "<button class='btn-suave' onclick=\"irA('reportes')\">Reportes</button></p></div>"+
+ "<div class='rejilla'>"+
+ "<div class='tarjeta'><div class='suave'>Ventas de hoy</div><div class='cifra'>"+dinero(suma(fHoy))+"</div><div class='suave pequeno'>"+fHoy.length+" factura(s)</div></div>"+
+ "<div class='tarjeta'><div class='suave'>Ventas últimos 30 días</div><div class='cifra'>"+dinero(suma(f30))+"</div><div class='suave pequeno'>"+f30.length+" factura(s)</div></div>"+
+ "<div class='tarjeta'><div class='suave'>Productos</div><div class='cifra'>"+c.productos.length+"</div><div class='suave pequeno'>"+bajo.length+" con stock bajo</div></div>"+
+ "<div class='tarjeta'><div class='suave'>Cuentas</div><div class='cifra'>"+estado.cuentas.length+"</div><div class='suave pequeno'>Un solo plan para todas</div></div>"+
+ "</div>"+
+ (bajo.length?"<div class='tarjeta'><h2>Stock bajo</h2>"+bajo.map(p=>"<p>"+esc(p.nombre)+
+   " — quedan <b>"+p.stock+"</b></p>").join("")+"</div>":"")+
+ "<div class='tarjeta'><h2>Últimas facturas</h2>"+tablaFacturas(c.facturas.slice(-8).reverse())+"</div>";
+}
+function tablaFacturas(lista){
+ if(!lista.length)return "<p class='suave'>Todavía no hay facturas.</p>";
+ return "<table><tr><th>Número</th><th>Fecha</th><th>Cliente</th><th>NCF</th><th class='num'>Total</th><th></th></tr>"+
+ lista.map(f=>"<tr><td>#"+f.numero+"</td><td>"+fecha(f.fecha)+"</td><td>"+esc(f.cliente)+"</td><td>"+
+  esc(f.ncf)+"</td><td class='num'>"+dinero(f.total)+"</td>"+
+  "<td><button class='btn-suave' onclick=\"verFactura('"+f.id+"')\">Ver / imprimir</button></td></tr>").join("")+"</table>";}
+
+/* ============ Facturar ============ */
+function vistaFacturar(main,c){
+ const pro=tienePro(c);
+ main.innerHTML="<div class='tarjeta'><h1>Facturar</h1>"+
+ (pro?"<p class='suave'>Facturación automática activa: elige o escanea el producto y se agrega solo; si lo repites, suma la cantidad.</p>"
+     :"<div class='alerta ambar'>Inventario gratis: factura manual línea por línea. "+
+      "Inventario Pro (+US$0,50) activa la facturación automática. <button class='btn-suave' onclick=\"irA('planes')\">Ver planes</button></div>")+
+ "<label>Buscar producto por nombre o código</label>"+
+ "<div class='fila'><input id='buscarProd' placeholder='Escribe o escanea el código y pulsa Enter' autocomplete='off'>"+
+ "<button class='btn-azul fijo' onclick='buscarYAgregar()'>Agregar</button>"+
+ "<button class='btn-suave fijo' onclick='abrirCamara()'>Cámara</button></div>"+
+ "<video id='camara' playsinline></video><p id='camaraMsg' class='suave pequeno'></p>"+
+ "<div id='resultadosProd'></div>"+
+ (pro?"":"<h3>Línea manual</h3><div class='fila'><input id='manNombre' placeholder='Descripción'>"+
+   "<input id='manPrecio' placeholder='Precio' inputmode='decimal'>"+
+   "<input id='manCant' placeholder='Cant.' inputmode='decimal' value='1'>"+
+   "<button class='btn fijo' onclick='agregarManual()'>Agregar línea</button></div>")+
+ "<h2 style='margin-top:18px'>Factura</h2><div id='carritoZona'></div>"+
+ "<div class='fila'><div><label>Cliente</label><select id='facCliente'><option value=''>Consumidor final</option>"+
+  c.clientes.map(x=>"<option value='"+x.id+"'>"+esc(x.nombre)+"</option>").join("")+"</select></div>"+
+ "<div><label>Tipo de comprobante (NCF)</label><select id='facNcf'>"+
+  "<option value='B02'>B02 · Consumidor final</option><option value='B01'>B01 · Crédito fiscal (RNC)</option>"+
+  "<option value='B14'>B14 · Régimen especial</option><option value='B15'>B15 · Gubernamental</option></select></div>"+
+ "<div><label>RNC del cliente (solo B01)</label><input id='facRnc' placeholder='RNC'></div></div>"+
+ "<div class='fila'><div><label>Descuento (RD$)</label><input id='facDescuento' inputmode='decimal' value='0' oninput='pintarCarrito()'></div>"+
+ "<div><label>Método de pago</label><select id='facPago'><option>Efectivo</option><option>Tarjeta</option>"+
+  "<option>Transferencia</option><option>Crédito</option></select></div>"+
+ "<div><label>Monto recibido</label><input id='facRecibido' inputmode='decimal' placeholder='0.00' oninput='pintarCarrito()'></div></div>"+
+ "<p style='margin-top:16px' class='fila'><button class='btn' onclick='emitirFactura()'>Emitir factura</button>"+
+ "<button class='btn-suave fijo' onclick='carrito=[];pintarCarrito()'>Vaciar</button></p></div>";
+ pintarCarrito();
+ const inp=document.getElementById("buscarProd");
+ inp.addEventListener("input",()=>mostrarResultados(inp.value));
+ inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();buscarYAgregar();}});
+ inp.focus();
+}
+function mostrarResultados(texto){
+ const c=cuenta();const zona=document.getElementById("resultadosProd");if(!zona)return;
+ const q=texto.trim().toLowerCase();if(!q){zona.innerHTML="";return;}
+ const res=c.productos.filter(p=>p.nombre.toLowerCase().includes(q)||
+  (p.codigo||"").toLowerCase()===q).slice(0,8);
+ zona.innerHTML=res.length?res.map(p=>"<p class='fila' style='margin-top:8px'><span><b>"+esc(p.nombre)+
+  "</b> · "+dinero(p.precio)+" · stock "+p.stock+"</span>"+
+  "<button class='btn fijo' onclick=\"agregarProducto('"+p.id+"')\">Agregar</button></p>").join("")
+  :"<p class='suave' style='margin-top:8px'>Sin resultados. Créalo en Inventario.</p>";}
+function buscarYAgregar(){
+ const c=cuenta();const q=document.getElementById("buscarProd").value.trim();
+ if(!q)return;
+ const p=c.productos.find(x=>(x.codigo||"")===q)||
+  c.productos.find(x=>x.nombre.toLowerCase()===q.toLowerCase());
+ if(p){agregarProducto(p.id);document.getElementById("buscarProd").value="";
+  document.getElementById("resultadosProd").innerHTML="";}
+ else mostrarResultados(q);}
+function agregarProducto(id){
+ const c=cuenta();const p=c.productos.find(x=>x.id===id);if(!p)return;
+ const linea=carrito.find(l=>l.productoId===id);
+ if(linea)linea.cantidad+=1;
+ else carrito.push({productoId:id,nombre:p.nombre,precio:p.precio,costo:p.costo,cantidad:1});
+ pintarCarrito();}
+function agregarManual(){
+ const nombre=document.getElementById("manNombre").value.trim();
+ const precio=parseNum(document.getElementById("manPrecio").value);
+ const cant=parseNum(document.getElementById("manCant").value)||1;
+ if(!nombre||precio<=0){alert("Escribe descripción y precio de la línea.");return;}
+ carrito.push({productoId:"",nombre:nombre,precio:precio,costo:0,cantidad:cant});
+ pintarCarrito();}
+function totales(){
+ const c=cuenta();
+ const subtotal=carrito.reduce((s,l)=>s+l.precio*l.cantidad,0);
+ const descEl=document.getElementById("facDescuento");
+ const descuento=Math.min(subtotal,descEl?parseNum(descEl.value):0);
+ const base=subtotal-descuento;
+ const itbis=base*(c.ajustes.itbis/100);
+ return{subtotal:subtotal,descuento:descuento,itbis:itbis,total:base+itbis};}
+function pintarCarrito(){
+ const zona=document.getElementById("carritoZona");if(!zona)return;
+ if(!carrito.length){zona.innerHTML="<p class='suave'>Agrega productos para empezar.</p>";return;}
+ const t=totales();
+ const recEl=document.getElementById("facRecibido");
+ const recibido=recEl?parseNum(recEl.value):0;
+ zona.innerHTML="<table><tr><th>Producto</th><th class='num'>Precio</th><th class='num'>Cant.</th>"+
+ "<th class='num'>Subtotal</th><th></th></tr>"+
+ carrito.map((l,i)=>"<tr><td>"+esc(l.nombre)+"</td><td class='num'>"+dinero(l.precio)+"</td>"+
+  "<td class='num'><button class='btn-suave' onclick='cambiarCant("+i+",-1)'>−</button> "+l.cantidad+
+  " <button class='btn-suave' onclick='cambiarCant("+i+",1)'>+</button></td>"+
+  "<td class='num'>"+dinero(l.precio*l.cantidad)+"</td>"+
+  "<td><button class='btn-rojo' onclick='carrito.splice("+i+",1);pintarCarrito()'>Quitar</button></td></tr>").join("")+
+ "</table><table>"+
+ "<tr><td>Subtotal</td><td class='num'>"+dinero(t.subtotal)+"</td></tr>"+
+ "<tr><td>Descuento</td><td class='num'>− "+dinero(t.descuento)+"</td></tr>"+
+ "<tr><td>ITBIS ("+cuenta().ajustes.itbis+"%)</td><td class='num'>"+dinero(t.itbis)+"</td></tr>"+
+ "<tr><td><b>Total</b></td><td class='num'><b>"+dinero(t.total)+"</b></td></tr>"+
+ (recibido>0?"<tr><td>Cambio</td><td class='num'>"+dinero(Math.max(0,recibido-t.total))+"</td></tr>":"")+
+ "</table>";}
+function cambiarCant(i,d){carrito[i].cantidad+=d;
+ if(carrito[i].cantidad<=0)carrito.splice(i,1);pintarCarrito();}
+function emitirFactura(){
+ const c=cuenta();
+ if(!carrito.length){alert("Agrega al menos un producto.");return;}
+ const tipo=document.getElementById("facNcf").value;
+ const rnc=document.getElementById("facRnc").value.trim();
+ if(tipo==="B01"&&!rnc){alert("El comprobante B01 necesita el RNC del cliente.");return;}
+ const clienteId=document.getElementById("facCliente").value;
+ const clienteObj=c.clientes.find(x=>x.id===clienteId);
+ const t=totales();
+ const secuencia=c.ncf[tipo]||1;
+ const factura={id:uid(),numero:c.numFactura++,fecha:Date.now(),
+  cliente:clienteObj?clienteObj.nombre:"Consumidor final",rnc:rnc,
+  ncf:tipo+String(secuencia).padStart(8,"0"),tipoNcf:tipo,
+  lineas:JSON.parse(JSON.stringify(carrito)),
+  subtotal:t.subtotal,descuento:t.descuento,itbis:t.itbis,total:t.total,
+  pago:document.getElementById("facPago").value,
+  recibido:parseNum(document.getElementById("facRecibido").value),
+  cajero:cajeroActivo?cajeroActivo.nombre:"Dueño"};
+ c.ncf[tipo]=secuencia+1;
+ for(const l of carrito){if(l.productoId){const p=c.productos.find(x=>x.id===l.productoId);
+  if(p)p.stock=Math.max(0,p.stock-l.cantidad);}}
+ c.facturas.push(factura);carrito=[];guardar();pintar();verFactura(factura.id);}
+function verFactura(id){
+ const c=cuenta();const f=c.facturas.find(x=>x.id===id);if(!f)return;
+ const html="<div id='facturaImprimible'>"+
+  (c.negocio.logo?"<img src='"+c.negocio.logo+"' style='max-height:70px' alt=''>":"")+
+  "<h2>"+esc(c.negocio.nombre||"FacturaPro")+"</h2>"+
+  "<p class='pequeno'>"+esc(c.negocio.direccion)+"<br>"+esc(c.negocio.telefono)+" · "+esc(c.negocio.correo)+"</p>"+
+  "<p class='pequeno'><b>Factura #"+f.numero+"</b> · "+fecha(f.fecha)+"<br><b>NCF:</b> "+esc(f.ncf)+
+  (f.rnc?"<br><b>RNC cliente:</b> "+esc(f.rnc):"")+
+  "<br><b>Cliente:</b> "+esc(f.cliente)+"<br><b>Cajero:</b> "+esc(f.cajero)+"</p>"+
+  "<table><tr><th>Producto</th><th class='num'>Cant.</th><th class='num'>Precio</th><th class='num'>Subtotal</th></tr>"+
+  f.lineas.map(l=>"<tr><td>"+esc(l.nombre)+"</td><td class='num'>"+l.cantidad+"</td>"+
+   "<td class='num'>"+dinero(l.precio)+"</td><td class='num'>"+dinero(l.precio*l.cantidad)+"</td></tr>").join("")+
+  "</table><table>"+
+  "<tr><td>Subtotal</td><td class='num'>"+dinero(f.subtotal)+"</td></tr>"+
+  "<tr><td>Descuento</td><td class='num'>− "+dinero(f.descuento)+"</td></tr>"+
+  "<tr><td>ITBIS</td><td class='num'>"+dinero(f.itbis)+"</td></tr>"+
+  "<tr><td><b>Total ("+esc(f.pago)+")</b></td><td class='num'><b>"+dinero(f.total)+"</b></td></tr>"+
+  (f.recibido>0?"<tr><td>Recibido / Cambio</td><td class='num'>"+dinero(f.recibido)+" / "+
+   dinero(Math.max(0,f.recibido-f.total))+"</td></tr>":"")+
+  "</table><p style='text-align:center;margin-top:12px'><canvas id='qrFactura'></canvas></p>"+
+  "<p class='pequeno' style='text-align:center'>"+esc(c.ajustes.pie)+"</p></div>";
+ const m=document.getElementById("modalFondo"),caja=document.getElementById("modalCaja");
+ caja.className="modal ancho";
+ caja.innerHTML=html+"<p class='fila' style='margin-top:14px'>"+
+  "<button class='btn' onclick='imprimirFactura()'>Imprimir</button>"+
+  "<a class='btn-azul' style='text-align:center;text-decoration:none;border-radius:10px;padding:10px 16px;font-weight:600' target='_blank' rel='noopener' href='https://wa.me/?text="+
+  encodeURIComponent("Factura #"+f.numero+" · "+(c.negocio.nombre||"FacturaPro")+" · NCF "+f.ncf+" · Total "+dinero(f.total))+
+  "'>Enviar por WhatsApp</a>"+
+  "<button class='btn-suave fijo' onclick='cerrarModal()'>Cerrar</button></p>";
+ m.classList.add("abierto");
+ try{QR.dibujar(document.getElementById("qrFactura"),
+  "FacturaPro|"+(c.negocio.nombre||"")+"|Factura "+f.numero+"|NCF "+f.ncf+
+  "|Total "+f.total.toFixed(2)+"|"+new Date(f.fecha).toISOString());}catch(e){}}
+function imprimirFactura(){
+ const zona=document.getElementById("zonaImpresion");
+ zona.innerHTML=document.getElementById("facturaImprimible").outerHTML;
+ const orig=document.querySelector("#facturaImprimible canvas");
+ const copia=zona.querySelector("canvas");
+ if(orig&&copia){copia.width=orig.width;copia.height=orig.height;
+  copia.getContext("2d").drawImage(orig,0,0);}
+ window.print();}
+/* Cámara / escaneo */
+async function abrirCamara(){
+ const video=document.getElementById("camara"),msg=document.getElementById("camaraMsg");
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+  msg.textContent="Este dispositivo no permite usar la cámara aquí. Escribe el código o usa un escáner USB.";return;}
+ try{camaraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+  video.srcObject=camaraStream;video.style.display="block";await video.play();
+  if("BarcodeDetector" in window){
+   const detector=new BarcodeDetector();
+   msg.textContent="Apunta la cámara al código de barras…";
+   const buscar=async()=>{if(!camaraStream)return;
+    try{const codigos=await detector.detect(video);
+     if(codigos.length){document.getElementById("buscarProd").value=codigos[0].rawValue;
+      detenerCamara();buscarYAgregar();return;}}catch(e){}
+    setTimeout(buscar,350);};
+   buscar();
+  }else msg.textContent="Cámara abierta, pero este navegador no detecta códigos solo. Escribe el código o usa un escáner USB.";
+ }catch(e){msg.textContent="No se pudo abrir la cámara. Revisa el permiso o escribe el código.";}}
+function detenerCamara(){if(camaraStream){camaraStream.getTracks().forEach(t=>t.stop());camaraStream=null;}}
+</script>
+<script>
+/* ============ Inventario ============ */
+let editandoProducto="";
+function vistaInventario(main,c){
+ const pro=tienePro(c);
+ main.innerHTML="<div class='tarjeta'><h1>Inventario</h1>"+
+ (pro?"<p><span class='insignia'>Inventario Pro activo</span> <span class='suave'>facturación automática y organización por categorías.</span></p>"
+     :"<p><span class='insignia azul'>Inventario gratis</span> <span class='suave'>manual. Inventario Pro (+US$0,50) agrega facturación automática.</span></p>")+
+ "<div class='fila'><input id='invBuscar' placeholder='Buscar producto…' oninput='pintarProductos()'>"+
+ "<button class='btn fijo' onclick='formProducto()'>+ Producto</button></div>"+
+ "<div id='zonaProductos'></div></div>";
+ pintarProductos();}
+function pintarProductos(){
+ const c=cuenta();const zona=document.getElementById("zonaProductos");if(!zona)return;
+ const q=(document.getElementById("invBuscar").value||"").toLowerCase();
+ const lista=c.productos.filter(p=>p.nombre.toLowerCase().includes(q)||
+  (p.codigo||"").toLowerCase().includes(q)||(p.categoria||"").toLowerCase().includes(q));
+ if(!lista.length){zona.innerHTML="<p class='suave' style='margin-top:12px'>No hay productos. Agrega el primero con «+ Producto».</p>";return;}
+ zona.innerHTML="<table><tr><th>Producto</th><th>Categoría</th><th class='num'>Costo</th>"+
+ "<th class='num'>Precio</th><th class='num'>Stock</th><th></th></tr>"+
+ lista.map(p=>"<tr><td><b>"+esc(p.nombre)+"</b>"+(p.codigo?"<br><span class='suave pequeno'>"+esc(p.codigo)+"</span>":"")+
+  (p.costo>p.precio&&p.precio>0?"<br><span class='insignia roja'>A pérdida</span>":"")+
+  (p.stock<=5?"<br><span class='insignia ambar'>Stock bajo</span>":"")+"</td>"+
+  "<td>"+esc(p.categoria||"—")+"</td><td class='num'>"+dinero(p.costo)+"</td>"+
+  "<td class='num'>"+dinero(p.precio)+"</td><td class='num'>"+p.stock+" "+esc(p.unidad||"")+"</td>"+
+  "<td><button class='btn-suave' onclick=\"formProducto('"+p.id+"')\">Editar</button> "+
+  "<button class='btn-rojo' onclick=\"borrarProducto('"+p.id+"')\">Borrar</button></td></tr>").join("")+"</table>";}
+function formProducto(id){
+ const c=cuenta();const p=c.productos.find(x=>x.id===id)||
+  {nombre:"",codigo:"",categoria:"",costo:"",precio:"",stock:"",unidad:"und"};
+ editandoProducto=id||"";
+ const m=document.getElementById("modalFondo"),caja=document.getElementById("modalCaja");
+ caja.className="modal";
+ caja.innerHTML="<h1>"+(id?"Editar":"Nuevo")+" producto</h1>"+
+ "<label>Nombre *</label><input id='prNombre' value='"+esc(p.nombre)+"'>"+
+ "<label>Código de barras</label><input id='prCodigo' value='"+esc(p.codigo||"")+"'>"+
+ "<label>Categoría</label><input id='prCategoria' value='"+esc(p.categoria||"")+"'>"+
+ "<div class='fila'><div><label>Costo</label><input id='prCosto' inputmode='decimal' value='"+esc(p.costo)+"'></div>"+
+ "<div><label>Precio de venta</label><input id='prPrecio' inputmode='decimal' value='"+esc(p.precio)+"'></div></div>"+
+ "<div class='fila'><div><label>Existencia</label><input id='prStock' inputmode='decimal' value='"+esc(p.stock)+"'></div>"+
+ "<div><label>Unidad</label><input id='prUnidad' value='"+esc(p.unidad||"und")+"'></div></div>"+
+ "<p class='suave pequeno'>Puedes escribir 1,500 y se guarda como mil quinientos.</p>"+
+ "<p class='fila' style='margin-top:14px'><button class='btn' onclick='guardarProducto()'>Guardar</button>"+
+ "<button class='btn-suave fijo' onclick='cerrarModal()'>Cancelar</button></p>";
+ m.classList.add("abierto");}
+function guardarProducto(){
+ const c=cuenta();const nombre=document.getElementById("prNombre").value.trim();
+ if(!nombre){alert("Escribe el nombre del producto.");return;}
+ const datos={nombre:nombre,codigo:document.getElementById("prCodigo").value.trim(),
+  categoria:document.getElementById("prCategoria").value.trim(),
+  costo:parseNum(document.getElementById("prCosto").value),
+  precio:parseNum(document.getElementById("prPrecio").value),
+  stock:parseNum(document.getElementById("prStock").value),
+  unidad:document.getElementById("prUnidad").value.trim()||"und"};
+ if(editandoProducto){Object.assign(c.productos.find(x=>x.id===editandoProducto),datos);}
+ else c.productos.push(Object.assign({id:uid()},datos));
+ guardar();cerrarModal();pintar();}
+function borrarProducto(id){if(!confirm("¿Borrar este producto?"))return;
+ const c=cuenta();c.productos=c.productos.filter(x=>x.id!==id);guardar();pintar();}
+
+/* ============ Clientes ============ */
+function vistaClientes(main,c){
+ main.innerHTML="<div class='tarjeta'><h1>Clientes</h1>"+
+ "<div class='fila'><input id='clNombre' placeholder='Nombre'>"+
+ "<input id='clTelefono' placeholder='Teléfono' inputmode='tel'>"+
+ "<input id='clRnc' placeholder='RNC (opcional)'>"+
+ "<button class='btn fijo' onclick='agregarCliente()'>Agregar</button></div>"+
+ (c.clientes.length?"<table><tr><th>Nombre</th><th>Teléfono</th><th>RNC</th><th class='num'>Compras</th><th></th></tr>"+
+  c.clientes.map(x=>{const compras=c.facturas.filter(f=>f.cliente===x.nombre);
+   return "<tr><td><b>"+esc(x.nombre)+"</b></td><td>"+esc(x.telefono)+"</td><td>"+esc(x.rnc)+
+   "</td><td class='num'>"+compras.length+" · "+dinero(compras.reduce((s,f)=>s+f.total,0))+"</td>"+
+   "<td><button class='btn-rojo' onclick=\"borrarCliente('"+x.id+"')\">Borrar</button></td></tr>";}).join("")+"</table>"
+  :"<p class='suave' style='margin-top:12px'>Todavía no hay clientes. Sin cliente, la factura sale a Consumidor final.</p>")+"</div>";}
+function agregarCliente(){const c=cuenta();
+ const nombre=document.getElementById("clNombre").value.trim();
+ if(!nombre){alert("Escribe el nombre del cliente.");return;}
+ c.clientes.push({id:uid(),nombre:nombre,
+  telefono:document.getElementById("clTelefono").value.trim(),
+  rnc:document.getElementById("clRnc").value.trim()});
+ guardar();pintar();}
+function borrarCliente(id){if(!confirm("¿Borrar este cliente?"))return;
+ const c=cuenta();c.clientes=c.clientes.filter(x=>x.id!==id);guardar();pintar();}
+
+/* ============ Gastos ============ */
+function vistaGastos(main,c){
+ const mes=c.gastos.filter(g=>Date.now()-g.fecha<30*DIA);
+ main.innerHTML="<div class='tarjeta'><h1>Gastos</h1>"+
+ "<p class='suave'>Gastos últimos 30 días: <b>"+dinero(mes.reduce((s,g)=>s+g.monto,0))+"</b></p>"+
+ "<div class='fila'><input id='gaConcepto' placeholder='Concepto (ej. alquiler, luz)'>"+
+ "<input id='gaMonto' placeholder='Monto' inputmode='decimal'>"+
+ "<button class='btn fijo' onclick='agregarGasto()'>Agregar</button></div>"+
+ (c.gastos.length?"<table><tr><th>Fecha</th><th>Concepto</th><th class='num'>Monto</th><th></th></tr>"+
+  c.gastos.slice().reverse().map(g=>"<tr><td>"+fecha(g.fecha)+"</td><td>"+esc(g.concepto)+
+   "</td><td class='num'>"+dinero(g.monto)+"</td>"+
+   "<td><button class='btn-rojo' onclick=\"borrarGasto('"+g.id+"')\">Borrar</button></td></tr>").join("")+"</table>"
+  :"<p class='suave' style='margin-top:12px'>Todavía no hay gastos registrados.</p>")+"</div>";}
+function agregarGasto(){const c=cuenta();
+ const concepto=document.getElementById("gaConcepto").value.trim();
+ const monto=parseNum(document.getElementById("gaMonto").value);
+ if(!concepto||monto<=0){alert("Escribe concepto y monto del gasto.");return;}
+ c.gastos.push({id:uid(),fecha:Date.now(),concepto:concepto,monto:monto});
+ guardar();pintar();}
+function borrarGasto(id){const c=cuenta();c.gastos=c.gastos.filter(x=>x.id!==id);guardar();pintar();}
+
+/* ============ Reportes ============ */
+function vistaReportes(main,c){
+ const bloque=(titulo,desde)=>{
+  const f=ventasDesde(c,desde);
+  const ventas=f.reduce((s,x)=>s+x.total,0);
+  const itbis=f.reduce((s,x)=>s+x.itbis,0);
+  const costo=f.reduce((s,x)=>s+x.lineas.reduce((a,l)=>a+(l.costo||0)*l.cantidad,0),0);
+  const gastos=c.gastos.filter(g=>g.fecha>=desde).reduce((s,g)=>s+g.monto,0);
+  const ganancia=(ventas-itbis)-costo-gastos;
+  return "<div class='tarjeta'><h2>"+titulo+"</h2><table>"+
+   "<tr><td>Facturas</td><td class='num'>"+f.length+"</td></tr>"+
+   "<tr><td>Ventas (con ITBIS)</td><td class='num'>"+dinero(ventas)+"</td></tr>"+
+   "<tr><td>ITBIS cobrado</td><td class='num'>"+dinero(itbis)+"</td></tr>"+
+   "<tr><td>Costo de productos</td><td class='num'>"+dinero(costo)+"</td></tr>"+
+   "<tr><td>Gastos</td><td class='num'>"+dinero(gastos)+"</td></tr>"+
+   "<tr><td><b>Ganancia neta aprox. (sin ITBIS)</b></td><td class='num'><b>"+dinero(ganancia)+"</b></td></tr>"+
+   "</table></div>";};
+ const porPago={};for(const f of c.facturas)porPago[f.pago]=(porPago[f.pago]||0)+f.total;
+ const porProd={};for(const f of c.facturas)for(const l of f.lineas)
+  porProd[l.nombre]=(porProd[l.nombre]||0)+l.cantidad;
+ const top=Object.entries(porProd).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ main.innerHTML="<h1 style='margin-bottom:12px'>Reportes</h1><div class='rejilla'>"+
+  bloque("Últimos 7 días",Date.now()-7*DIA)+bloque("Últimos 30 días",Date.now()-30*DIA)+
+  bloque("Últimos 90 días",Date.now()-90*DIA)+"</div>"+
+  "<div class='tarjeta'><h2>Ventas por método de pago</h2>"+
+  (Object.keys(porPago).length?Object.entries(porPago).map(e=>"<p>"+esc(e[0])+": <b>"+dinero(e[1])+"</b></p>").join("")
+   :"<p class='suave'>Sin ventas todavía.</p>")+
+  "<h3>Productos más vendidos</h3>"+
+  (top.length?top.map(e=>"<p>"+esc(e[0])+" — "+e[1]+" unidad(es)</p>").join("")
+   :"<p class='suave'>Sin ventas todavía.</p>")+
+  "<p class='fila' style='margin-top:14px'><button class='btn-suave' onclick='exportarCsvFacturas()'>Exportar facturas CSV</button>"+
+  "<button class='btn-suave' onclick='exportarCsvProductos()'>Exportar inventario CSV</button></p></div>"+
+  "<div class='tarjeta'><h2>Todas las facturas</h2>"+tablaFacturas(c.facturas.slice().reverse())+"</div>";}
+function descargarArchivo(nombre,contenido,tipo){
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([contenido],{type:tipo||"text/plain"}));
+ a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+function exportarCsvFacturas(){const c=cuenta();
+ const filas=[["Numero","Fecha","Cliente","NCF","Subtotal","Descuento","ITBIS","Total","Pago","Cajero"]];
+ for(const f of c.facturas)filas.push([f.numero,new Date(f.fecha).toISOString(),f.cliente,f.ncf,
+  f.subtotal,f.descuento,f.itbis,f.total,f.pago,f.cajero]);
+ descargarArchivo("facturas.csv",filas.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n"),"text/csv");}
+function exportarCsvProductos(){const c=cuenta();
+ const filas=[["Nombre","Codigo","Categoria","Costo","Precio","Stock","Unidad"]];
+ for(const p of c.productos)filas.push([p.nombre,p.codigo||"",p.categoria||"",p.costo,p.precio,p.stock,p.unidad||""]);
+ descargarArchivo("inventario.csv",filas.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n"),"text/csv");}
+
+/* ============ Cajeros ============ */
+function vistaCajeros(main,c){
+ main.innerHTML="<div class='tarjeta'><h1>Cajeros</h1>"+
+ "<p class='suave'>Cada cajero entra con su PIN y solo ve facturación: escanear, facturar, imprimir y sus facturas de hoy.</p>"+
+ "<div class='fila'><input id='cjNombre' placeholder='Nombre del cajero'>"+
+ "<input id='cjPin' placeholder='PIN (4 dígitos)' inputmode='numeric' type='password'>"+
+ "<button class='btn fijo' onclick='agregarCajero()'>Crear cajero</button></div>"+
+ (c.cajeros.length?"<table><tr><th>Cajero</th><th class='num'>Ventas de hoy</th><th></th></tr>"+
+  c.cajeros.map(x=>{const hoy=new Date();hoy.setHours(0,0,0,0);
+   const f=c.facturas.filter(y=>y.cajero===x.nombre&&y.fecha>=hoy.getTime());
+   return "<tr><td><b>"+esc(x.nombre)+"</b></td><td class='num'>"+f.length+" · "+
+   dinero(f.reduce((s,y)=>s+y.total,0))+"</td>"+
+   "<td><button class='btn-azul' onclick=\"entrarCajero('"+x.id+"')\">Entrar como cajero</button> "+
+   "<button class='btn-rojo' onclick=\"borrarCajero('"+x.id+"')\">Borrar</button></td></tr>";}).join("")+"</table>"
+  :"<p class='suave' style='margin-top:12px'>Todavía no hay cajeros.</p>")+"</div>";}
+function agregarCajero(){const c=cuenta();
+ const nombre=document.getElementById("cjNombre").value.trim();
+ const pin=document.getElementById("cjPin").value.trim();
+ if(!nombre||pin.length<4){alert("Escribe nombre y un PIN de al menos 4 dígitos.");return;}
+ c.cajeros.push({id:uid(),nombre:nombre,pinHash:hashPin(pin)});guardar();pintar();}
+function borrarCajero(id){if(!confirm("¿Borrar este cajero?"))return;
+ const c=cuenta();c.cajeros=c.cajeros.filter(x=>x.id!==id);guardar();pintar();}
+function entrarCajero(id){const c=cuenta();const x=c.cajeros.find(y=>y.id===id);if(!x)return;
+ const pin=prompt("PIN de "+x.nombre+":");if(pin===null)return;
+ if(hashPin(pin.trim())!==x.pinHash){alert("PIN incorrecto.");return;}
+ cajeroActivo=x;vista="facturar";pintar();}
+function salirCajero(){const c=cuenta();
+ if(c.ajustes.pinDueno){const pin=prompt("PIN del dueño para salir de caja:");
+  if(pin===null||hashPin(pin.trim())!==c.ajustes.pinDueno){alert("PIN del dueño incorrecto.");return;}}
+ cajeroActivo=null;vista="inicio";pintar();}
+function vistaMisFacturas(main,c){
+ const hoy=new Date();hoy.setHours(0,0,0,0);
+ const f=c.facturas.filter(x=>x.cajero===(cajeroActivo?cajeroActivo.nombre:"")&&x.fecha>=hoy.getTime());
+ main.innerHTML="<div class='tarjeta'><h1>Mis facturas de hoy</h1>"+
+ "<p class='suave'>"+f.length+" factura(s) · "+dinero(f.reduce((s,x)=>s+x.total,0))+"</p>"+
+ tablaFacturas(f.slice().reverse())+"</div>";}
+
+/* ============ Planes ============ */
+function vistaPlanes(main,c){
+ const webActiva=c.web.pagadaHasta>Date.now();
+ main.innerHTML="<div class='tarjeta'><h1>Planes</h1>"+
+ "<p class='suave'>Un solo plan cubre <b>todas tus cuentas</b>. Cada cuenta nueva tiene su prueba gratis "+
+ "independiente de 15 días con todo incluido excepto la página web. La página web propia se paga "+
+ "aparte por cada cuenta.</p>"+
+ (planActivo()?"<div class='alerta verde'>Plan "+esc(estado.plan.tipo)+" activo hasta el "+
+   new Date(estado.plan.pagadoHasta).toLocaleDateString("es-DO")+
+   (estado.plan.inventarioPro?", con Inventario Pro.":", sin Inventario Pro.")+"</div>"
+  :pruebaActiva(c)?"<div class='alerta azul'>Esta cuenta está en prueba gratis: quedan "+diasPrueba(c)+" días.</div>"
+  :"<div class='alerta roja'>La prueba de esta cuenta terminó. Elige un plan para seguir.</div>")+
+ "<div class='rejilla'>"+
+ "<div class='plan'><h2>Mensual</h2><div class='precio'>US$3</div><p class='suave'>al mes · todas las cuentas</p>"+
+ "<p style='margin-top:12px'><button class='btn' onclick=\"registrarPlan('mensual')\">Elegir mensual</button></p></div>"+
+ "<div class='plan destacado'><span class='insignia'>Ahorras US$6,60 al año</span><h2>Anual</h2>"+
+ "<div class='precio'>US$29,40</div><p class='suave'>una vez al año (US$2,45/mes) · todas las cuentas</p>"+
+ "<p style='margin-top:12px'><button class='btn' onclick=\"registrarPlan('anual')\">Elegir anual</button></p></div>"+
+ "<div class='plan'><h2>Inventario Pro</h2><div class='precio'>+US$0,50</div>"+
+ "<p class='suave'>extra sobre tu plan · facturación automática y organización automática</p>"+
+ "<p style='margin-top:12px'><button class='btn-azul' onclick='activarPro()'>"+
+ (estado.plan.inventarioPro?"Inventario Pro activo":"Agregar Inventario Pro")+"</button></p></div>"+
+ "<div class='plan'><h2>Página web propia</h2><div class='precio'>US$88,74</div>"+
+ "<p class='suave'>una vez al año, el mismo día del plan anual · <b>por cada cuenta</b></p>"+
+ "<p class='suave pequeno'>Cuenta actual: "+esc(c.negocio.nombre||"sin nombre")+" — "+
+ (webActiva?"web activa hasta el "+new Date(c.web.pagadaHasta).toLocaleDateString("es-DO")
+           :"web no activada en esta cuenta")+"</p>"+
+ "<p style='margin-top:12px'><button class='btn-azul' onclick='activarWeb()'>Activar web de esta cuenta</button></p></div>"+
+ "</div>"+
+ "<div class='alerta ambar'>Nota honesta: esta versión guarda todo localmente y todavía no tiene pasarela "+
+ "de pago real conectada. Al elegir un plan, el pago queda registrado en este dispositivo; el cobro real "+
+ "se hará por las tiendas o la pasarela cuando estén conectadas.</div>"+
+ "<h2>Tus cuentas y sus pruebas</h2>"+
+ estado.cuentas.map(x=>"<p>"+esc(x.negocio.nombre||"Cuenta sin nombre")+" — "+
+  (planActivo()?"cubierta por tu plan":pruebaActiva(x)?"prueba gratis, quedan "+diasPrueba(x)+" días":"prueba vencida")+
+  " · web: "+(x.web.pagadaHasta>Date.now()?"activa":"no activada")+"</p>").join("")+
+ "</div>";}
+function registrarPlan(tipo){
+ if(!confirm("Registrar el plan "+tipo+" en este dispositivo? Todavía no hay cobro real conectado."))return;
+ estado.plan.tipo=tipo;
+ estado.plan.pagadoHasta=Date.now()+(tipo==="anual"?365:30)*DIA;
+ guardar();pintar();
+ aviso("Plan "+tipo+" registrado para todas tus cuentas hasta el "+
+  new Date(estado.plan.pagadoHasta).toLocaleDateString("es-DO")+".","verde");}
+function activarPro(){if(estado.plan.inventarioPro)return;
+ if(!confirm("Agregar Inventario Pro (+US$0,50 extra) a tu plan?"))return;
+ estado.plan.inventarioPro=true;guardar();pintar();}
+function activarWeb(){const c=cuenta();
+ if(!confirm("Activar la página web propia de esta cuenta por US$88,74 una vez al año? "+
+  "Se paga aparte por cada cuenta."))return;
+ c.web.pagadaHasta=Date.now()+365*DIA;guardar();pintar();
+ aviso("Página web registrada para esta cuenta por un año. La creación de la web se coordina aparte.","verde");}
+
+/* ============ Ajustes y respaldo ============ */
+function vistaAjustes(main,c){
+ main.innerHTML="<div class='tarjeta'><h1>Ajustes</h1>"+
+ "<label>Nombre del negocio</label><input id='ajNombre' value='"+esc(c.negocio.nombre)+"'>"+
+ "<div class='fila'><div><label>Teléfono</label><input id='ajTelefono' value='"+esc(c.negocio.telefono)+"'></div>"+
+ "<div><label>Correo</label><input id='ajCorreo' value='"+esc(c.negocio.correo)+"'></div></div>"+
+ "<label>Dirección</label><input id='ajDireccion' value='"+esc(c.negocio.direccion)+"'>"+
+ "<div class='fila'><div><label>ITBIS (%)</label><input id='ajItbis' inputmode='decimal' value='"+c.ajustes.itbis+"'></div>"+
+ "<div><label>Pie de factura</label><input id='ajPie' value='"+esc(c.ajustes.pie)+"'></div></div>"+
+ "<h3>Secuencia NCF siguiente</h3><div class='fila'>"+
+ ["B02","B01","B14","B15"].map(t=>"<div><label>"+t+"</label><input id='ncf"+t+
+  "' inputmode='numeric' value='"+(c.ncf[t]||1)+"'></div>").join("")+"</div>"+
+ "<label>PIN del dueño para salir de caja (opcional, déjalo vacío para no cambiarlo)</label>"+
+ "<input id='ajPinDueno' type='password' inputmode='numeric' placeholder='Nuevo PIN del dueño'>"+
+ "<p style='margin-top:14px'><button class='btn' onclick='guardarAjustes()'>Guardar ajustes</button></p></div>"+
+ "<div class='tarjeta'><h2>Respaldo (tus datos son locales)</h2>"+
+ "<p class='suave'>Exporta un archivo JSON con todas tus cuentas, productos, facturas, clientes, gastos y cajeros. "+
+ "Guárdalo en un lugar seguro: si cambias de dispositivo, impórtalo aquí.</p>"+
+ "<p class='fila' style='margin-top:12px'><button class='btn-azul' onclick='exportarRespaldo()'>Exportar respaldo JSON</button>"+
+ "<label class='btn-suave' style='text-align:center;border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer;margin:0'>"+
+ "Importar respaldo<input id='impRespaldo' type='file' accept='application/json,.json' style='display:none' onchange='importarRespaldo(this)'></label></p>"+
+ "<p style='margin-top:14px'><button class='btn-suave' onclick='mostrarNovedades()'>Ver novedades 2.0.0</button></p></div>"+
+ "<div class='tarjeta'><h2>Esta cuenta</h2>"+
+ "<p class='suave'>"+esc(c.negocio.nombre||"Sin nombre")+" · creada el "+
+ new Date(c.creada).toLocaleDateString("es-DO")+" · "+
+ (pruebaActiva(c)?"prueba gratis, quedan "+diasPrueba(c)+" días":"prueba vencida")+"</p>"+
+ (estado.cuentas.length>1?"<p style='margin-top:10px'><button class='btn-rojo' onclick='borrarCuenta()'>Borrar esta cuenta</button></p>":"")+
+ "</div>";}
+function guardarAjustes(){const c=cuenta();
+ c.negocio.nombre=document.getElementById("ajNombre").value.trim();
+ c.negocio.telefono=document.getElementById("ajTelefono").value.trim();
+ c.negocio.correo=document.getElementById("ajCorreo").value.trim();
+ c.negocio.direccion=document.getElementById("ajDireccion").value.trim();
+ c.ajustes.itbis=parseNum(document.getElementById("ajItbis").value);
+ c.ajustes.pie=document.getElementById("ajPie").value;
+ for(const t of["B02","B01","B14","B15"])
+  c.ncf[t]=Math.max(1,Math.round(parseNum(document.getElementById("ncf"+t).value))||1);
+ const pin=document.getElementById("ajPinDueno").value.trim();
+ if(pin)c.ajustes.pinDueno=hashPin(pin);
+ guardar();pintar();aviso("Ajustes guardados en este dispositivo.","verde");}
+function exportarRespaldo(){
+ descargarArchivo("facturapro-respaldo.json",JSON.stringify(estado,null,2),"application/json");}
+function importarRespaldo(input){
+ const archivo=input.files[0];if(!archivo)return;
+ if(!confirm("Importar este respaldo reemplaza los datos actuales de este dispositivo. ¿Seguir?"))return;
+ const lector=new FileReader();
+ lector.onload=()=>{try{const e=JSON.parse(lector.result);
+   if(!e||!Array.isArray(e.cuentas)||!e.cuentas.length)throw new Error("formato no válido");
+   estado=e;carrito=[];cajeroActivo=null;guardar();pintar();
+   aviso("Respaldo importado: "+estado.cuentas.length+" cuenta(s).","verde");}
+  catch(err){aviso("No se pudo importar el respaldo: "+err.message,"roja");}};
+ lector.readAsText(archivo);}
+function borrarCuenta(){const c=cuenta();
+ if(!confirm("¿Borrar la cuenta «"+(c.negocio.nombre||"sin nombre")+
+  "» con todos sus datos de este dispositivo? Esto no se puede deshacer."))return;
+ estado.cuentas=estado.cuentas.filter(x=>x.id!==c.id);
+ estado.cuentaActiva=estado.cuentas[0].id;carrito=[];guardar();pintar();}
+
+/* ============ Arranque ============ */
+guardar();pintar();
+if(!cuenta().negocio.nombre)mostrarOnboarding(false);
+else if(estado.novedadesVistas!=="2.0.0"){estado.novedadesVistas="2.0.0";guardar();mostrarNovedades();}
+</script>
+</body>
+</html>
