@@ -55,6 +55,14 @@ footer{text-align:center;color:var(--suave);padding:22px;font-size:.85rem}
 @media(max-width:640px){nav{top:118px}.cifra{font-size:1.35rem}th,td{padding:7px 5px;font-size:.88rem}}
 @media print{body>*{display:none!important}#zonaImpresion{display:block!important;position:static} .modal-fondo{display:none!important}}
 #zonaImpresion{display:none}
+.etiquetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:12px}
+.etiqueta{border:1px dashed #999;border-radius:8px;padding:10px 8px;text-align:center;background:#fff;color:#111;break-inside:avoid}
+.etiqueta .neg{font-size:.68rem;color:#555;text-transform:uppercase;letter-spacing:.05em}
+.etiqueta .nom{font-weight:700;font-size:.95rem;line-height:1.2;margin:2px 0}
+.etiqueta .pre{font-weight:800;color:#0b2a5b}
+.etiqueta svg{width:100%;height:52px;display:block;margin:4px 0 2px}
+.etiqueta .cod{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;letter-spacing:.12em}
+@media print{.etiquetas{grid-template-columns:repeat(3,1fr)} .etiqueta{border:1px solid #ccc}}
 </style>
 </head>
 <body>
@@ -178,14 +186,14 @@ let camaraStream=null;
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 function cuentaNueva(){return{id:uid(),creada:Date.now(),pruebaInicio:Date.now(),
  negocio:{nombre:"",telefono:"",correo:"",direccion:"",logo:""},
- productos:[],facturas:[],clientes:[],gastos:[],cajeros:[],
+ productos:[],facturas:[],clientes:[],gastos:[],cajeros:[],sigCodigoPropio:1,
  ncf:{B02:1,B01:1,B14:1,B15:1},numFactura:1,
  web:{pagadaHasta:0},ajustes:{itbis:18,pie:"¡Gracias por su compra!",pinDueno:""}};}
 function estadoNuevo(){const c=cuentaNueva();return{version:"2.0.0",
  plan:{tipo:"",pagadoHasta:0,inventarioPro:false},
  cuentas:[c],cuentaActiva:c.id,novedadesVistas:""};}
 function cargar(){try{const raw=localStorage.getItem(CLAVE);
- if(raw){const e=JSON.parse(raw);if(e&&Array.isArray(e.cuentas)&&e.cuentas.length)return e;}}catch(err){}
+ if(raw){const e=JSON.parse(raw);if(e&&Array.isArray(e.cuentas)&&e.cuentas.length){asegurarCodigosEstado(e);return e;}}}catch(err){}
  return estadoNuevo();}
 function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(estado));}
  catch(err){aviso("No se pudo guardar en este dispositivo: "+err.message,"roja");}}
@@ -205,6 +213,50 @@ function parseNum(v){if(typeof v==="number")return v;let s=String(v||"").trim().
  else if(s.includes(",")){s=/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)?s.replace(/,/g,""):s.replace(",",".");}
  const n=parseFloat(s);return isNaN(n)?0:n;}
 function hashPin(pin){let h=5381;for(let i=0;i<pin.length;i++)h=((h<<5)+h+pin.charCodeAt(i))>>>0;return "h"+h;}
+/* ============ Código de barras propio FacturaPro (Code 39, sin dependencias) ============ */
+function normalizarCodigo(v){return String(v||"").toUpperCase().replace(/[\s-]/g,"");}
+function codigoPropioDeSecuencia(n){
+ const base=String(n).padStart(6,"0");
+ let suma=0;for(let i=0;i<base.length;i++)suma+=Number(base[i])*(i+1);
+ return "FP"+base+(suma%10);}
+function asegurarCodigosCuenta(c){
+ if(!c||!Array.isArray(c.productos))return;
+ if(!c.sigCodigoPropio||c.sigCodigoPropio<1)c.sigCodigoPropio=1;
+ const usados=new Set();
+ for(const p of c.productos){
+  if(p.codigo)usados.add(normalizarCodigo(p.codigo));
+  if(p.codigoPropio)usados.add(normalizarCodigo(p.codigoPropio));}
+ for(const p of c.productos){
+  if(p.codigoPropio)continue;
+  let cod;
+  do{cod=codigoPropioDeSecuencia(c.sigCodigoPropio++);}
+  while(usados.has(normalizarCodigo(cod)));
+  p.codigoPropio=cod;usados.add(normalizarCodigo(cod));}}
+function asegurarCodigosEstado(e){
+ if(e&&Array.isArray(e.cuentas))for(const c of e.cuentas)asegurarCodigosCuenta(c);}
+const CODE39={"0":"000110100","1":"100100001","2":"001100001","3":"101100000",
+ "4":"000110001","5":"100110000","6":"001110000","7":"000100101","8":"100100100",
+ "9":"001100100","A":"100001001","B":"001001001","C":"101001000","D":"000011001",
+ "E":"100011000","F":"001011000","G":"000001101","H":"100001100","I":"001001100",
+ "J":"000011100","K":"100000011","L":"001000011","M":"101000010","N":"000010011",
+ "O":"100010010","P":"001010010","Q":"000000111","R":"100000110","S":"001000110",
+ "T":"000010110","U":"110000001","V":"011000001","W":"111000000","X":"010010001",
+ "Y":"110010000","Z":"011010000","-":"010000101",".":"110000100"," ":"011000100",
+ "$":"010101000","/":"010100010","+":"010001010","%":"000101010","*":"010010100"};
+function svgCodigoBarras(codigo){
+ const texto="*"+normalizarCodigo(codigo)+"*";
+ const estrecho=2,ancho=5,hueco=2;
+ let x=10;let rects="";
+ for(const ch of texto){
+  const patron=CODE39[ch]||CODE39["-"];
+  for(let i=0;i<9;i++){
+   const w=patron[i]==="1"?ancho:estrecho;
+   if(i%2===0)rects+="<rect x='"+x+"' y='0' width='"+w+"' height='52' fill='#000'/>";
+   x+=w;}
+  x+=hueco;}
+ const total=x+10;
+ return "<svg viewBox='0 0 "+total+" 52' preserveAspectRatio='none' role='img' aria-label='Código de barras "+esc(codigo)+"'>"+
+  "<rect x='0' y='0' width='"+total+"' height='52' fill='#fff'/>"+rects+"</svg>";}
 function aviso(msg,tipo){const m=document.getElementById("modalFondo"),c=document.getElementById("modalCaja");
  c.className="modal";c.innerHTML="<div class='alerta "+(tipo||"azul")+"'>"+esc(msg)+"</div>"+
  "<button class='btn' onclick='cerrarModal()'>Entendido</button>";m.classList.add("abierto");}
@@ -287,6 +339,7 @@ function mostrarNovedades(){
  "<li><b>Un solo plan</b> US$3/mes o US$29,40/año cubre todas las cuentas.</li>"+
  "<li><b>Prueba gratis independiente</b> de 15 días por cada cuenta nueva.</li>"+
  "<li>Página web propia aparte por cuenta: US$88,74 una vez al año.</li>"+
+ "<li><b>Código de barras propio</b> por producto, con etiquetas imprimibles para pegar y escanear al facturar.</li>"+
  "<li>Datos locales en tu dispositivo, sin servidor. Haz respaldos en Ajustes.</li></ul>"+
  "<button class='btn' onclick='cerrarModal()'>Entendido</button>";
  m.classList.add("abierto");}
@@ -335,7 +388,7 @@ function vistaFacturar(main,c){
      :"<div class='alerta ambar'>Inventario gratis: factura manual línea por línea. "+
       "Inventario Pro (+US$0,50) activa la facturación automática. <button class='btn-suave' onclick=\"irA('planes')\">Ver planes</button></div>")+
  "<label>Buscar producto por nombre o código</label>"+
- "<div class='fila'><input id='buscarProd' placeholder='Escribe o escanea el código y pulsa Enter' autocomplete='off'>"+
+ "<div class='fila'><input id='buscarProd' placeholder='Escanea el código propio FacturaPro (o el de la tienda) y pulsa Enter' autocomplete='off'>"+
  "<button class='btn-azul fijo' onclick='buscarYAgregar()'>Agregar</button>"+
  "<button class='btn-suave fijo' onclick='abrirCamara()'>Cámara</button></div>"+
  "<video id='camara' playsinline></video><p id='camaraMsg' class='suave pequeno'></p>"+
@@ -366,16 +419,20 @@ function vistaFacturar(main,c){
 function mostrarResultados(texto){
  const c=cuenta();const zona=document.getElementById("resultadosProd");if(!zona)return;
  const q=texto.trim().toLowerCase();if(!q){zona.innerHTML="";return;}
+ asegurarCodigosCuenta(c);
  const res=c.productos.filter(p=>p.nombre.toLowerCase().includes(q)||
-  (p.codigo||"").toLowerCase()===q).slice(0,8);
+  normalizarCodigo(p.codigoPropio)===normalizarCodigo(q)||
+  normalizarCodigo(p.codigo)===normalizarCodigo(q)).slice(0,8);
  zona.innerHTML=res.length?res.map(p=>"<p class='fila' style='margin-top:8px'><span><b>"+esc(p.nombre)+
-  "</b> · "+dinero(p.precio)+" · stock "+p.stock+"</span>"+
+  "</b> · "+dinero(p.precio)+" · stock "+p.stock+"<br><span class='suave pequeno'>Código propio: "+esc(p.codigoPropio)+"</span></span>"+
   "<button class='btn fijo' onclick=\"agregarProducto('"+p.id+"')\">Agregar</button></p>").join("")
   :"<p class='suave' style='margin-top:8px'>Sin resultados. Créalo en Inventario.</p>";}
 function buscarYAgregar(){
  const c=cuenta();const q=document.getElementById("buscarProd").value.trim();
  if(!q)return;
- const p=c.productos.find(x=>(x.codigo||"")===q)||
+ asegurarCodigosCuenta(c);
+ const p=c.productos.find(x=>normalizarCodigo(x.codigoPropio)===normalizarCodigo(q))||
+  c.productos.find(x=>normalizarCodigo(x.codigo)===normalizarCodigo(q))||
   c.productos.find(x=>x.nombre.toLowerCase()===q.toLowerCase());
  if(p){agregarProducto(p.id);document.getElementById("buscarProd").value="";
   document.getElementById("resultadosProd").innerHTML="";}
@@ -514,34 +571,41 @@ function vistaInventario(main,c){
  main.innerHTML="<div class='tarjeta'><h1>Inventario</h1>"+
  (pro?"<p><span class='insignia'>Inventario Pro activo</span> <span class='suave'>facturación automática y organización por categorías.</span></p>"
      :"<p><span class='insignia azul'>Inventario gratis</span> <span class='suave'>manual. Inventario Pro (+US$0,50) agrega facturación automática.</span></p>")+
- "<div class='fila'><input id='invBuscar' placeholder='Buscar producto…' oninput='pintarProductos()'>"+
- "<button class='btn fijo' onclick='formProducto()'>+ Producto</button></div>"+
+ "<p class='suave'>Cada producto genera automáticamente su <b>código de barras propio de FacturaPro</b> para pegarle la etiqueta y escanearlo al facturar. El código que ya trae de la tienda se conserva aparte.</p>"+
+ "<div class='fila'><input id='invBuscar' placeholder='Buscar por nombre, código propio o código de tienda…' oninput='pintarProductos()'>"+
+ "<button class='btn fijo' onclick='formProducto()'>+ Producto</button>"+"<button class='btn-azul fijo' onclick='etiquetasTodoInventario()'>Etiquetas de todo el inventario</button></div>"+
  "<div id='zonaProductos'></div></div>";
  pintarProductos();}
 function pintarProductos(){
  const c=cuenta();const zona=document.getElementById("zonaProductos");if(!zona)return;
  const q=(document.getElementById("invBuscar").value||"").toLowerCase();
+ asegurarCodigosCuenta(c);
  const lista=c.productos.filter(p=>p.nombre.toLowerCase().includes(q)||
+  normalizarCodigo(p.codigoPropio).includes(normalizarCodigo(q))||
   (p.codigo||"").toLowerCase().includes(q)||(p.categoria||"").toLowerCase().includes(q));
  if(!lista.length){zona.innerHTML="<p class='suave' style='margin-top:12px'>No hay productos. Agrega el primero con «+ Producto».</p>";return;}
  zona.innerHTML="<table><tr><th>Producto</th><th>Categoría</th><th class='num'>Costo</th>"+
  "<th class='num'>Precio</th><th class='num'>Stock</th><th></th></tr>"+
- lista.map(p=>"<tr><td><b>"+esc(p.nombre)+"</b>"+(p.codigo?"<br><span class='suave pequeno'>"+esc(p.codigo)+"</span>":"")+
+ lista.map(p=>"<tr><td><b>"+esc(p.nombre)+"</b><br><span class='suave pequeno'>Código propio: <b>"+esc(p.codigoPropio)+"</b></span>"+
+  (p.codigo?"<br><span class='suave pequeno'>Código de tienda: "+esc(p.codigo)+"</span>":"")+
   (p.costo>p.precio&&p.precio>0?"<br><span class='insignia roja'>A pérdida</span>":"")+
   (p.stock<=5?"<br><span class='insignia ambar'>Stock bajo</span>":"")+"</td>"+
   "<td>"+esc(p.categoria||"—")+"</td><td class='num'>"+dinero(p.costo)+"</td>"+
   "<td class='num'>"+dinero(p.precio)+"</td><td class='num'>"+p.stock+" "+esc(p.unidad||"")+"</td>"+
-  "<td><button class='btn-suave' onclick=\"formProducto('"+p.id+"')\">Editar</button> "+
+  "<td><button class='btn' onclick=\"etiquetasProducto('"+p.id+"')\">Etiquetas</button> "+
+  "<button class='btn-suave' onclick=\"formProducto('"+p.id+"')\">Editar</button> "+
   "<button class='btn-rojo' onclick=\"borrarProducto('"+p.id+"')\">Borrar</button></td></tr>").join("")+"</table>";}
 function formProducto(id){
- const c=cuenta();const p=c.productos.find(x=>x.id===id)||
-  {nombre:"",codigo:"",categoria:"",costo:"",precio:"",stock:"",unidad:"und"};
+ const c=cuenta();asegurarCodigosCuenta(c);const p=c.productos.find(x=>x.id===id)||
+  {nombre:"",codigo:"",codigoPropio:"(se genera solo al guardar)",categoria:"",costo:"",precio:"",stock:"",unidad:"und"};
  editandoProducto=id||"";
  const m=document.getElementById("modalFondo"),caja=document.getElementById("modalCaja");
  caja.className="modal";
  caja.innerHTML="<h1>"+(id?"Editar":"Nuevo")+" producto</h1>"+
  "<label>Nombre *</label><input id='prNombre' value='"+esc(p.nombre)+"'>"+
- "<label>Código de barras</label><input id='prCodigo' value='"+esc(p.codigo||"")+"'>"+
+ "<label>Código de barras propio de FacturaPro (automático, para la etiqueta)</label>"+
+ "<input value='"+esc(p.codigoPropio||"")+"' readonly>"+
+ "<label>Código de barras de la tienda (opcional, se conserva aparte)</label><input id='prCodigo' value='"+esc(p.codigo||"")+"'>"+
  "<label>Categoría</label><input id='prCategoria' value='"+esc(p.categoria||"")+"'>"+
  "<div class='fila'><div><label>Costo</label><input id='prCosto' inputmode='decimal' value='"+esc(p.costo)+"'></div>"+
  "<div><label>Precio de venta</label><input id='prPrecio' inputmode='decimal' value='"+esc(p.precio)+"'></div></div>"+
@@ -562,9 +626,63 @@ function guardarProducto(){
   unidad:document.getElementById("prUnidad").value.trim()||"und"};
  if(editandoProducto){Object.assign(c.productos.find(x=>x.id===editandoProducto),datos);}
  else c.productos.push(Object.assign({id:uid()},datos));
+ asegurarCodigosCuenta(c);
  guardar();cerrarModal();pintar();}
 function borrarProducto(id){if(!confirm("¿Borrar este producto?"))return;
  const c=cuenta();c.productos=c.productos.filter(x=>x.id!==id);guardar();pintar();}
+/* Etiquetas imprimibles con el código propio */
+let etiquetasActuales=[];
+function htmlEtiqueta(c,p){
+ return "<div class='etiqueta'><div class='neg'>"+esc(c.negocio.nombre||"FacturaPro")+"</div>"+
+  "<div class='nom'>"+esc(p.nombre)+"</div><div class='pre'>"+dinero(p.precio)+"</div>"+
+  svgCodigoBarras(p.codigoPropio)+"<div class='cod'>"+esc(p.codigoPropio)+"</div></div>";}
+function pintarEtiquetas(){
+ const c=cuenta();const zona=document.getElementById("zonaEtiquetas");if(!zona)return;
+ let html="";
+ for(const item of etiquetasActuales){
+  const p=c.productos.find(x=>x.id===item.id);if(!p)continue;
+  const inp=document.getElementById("cantEtiq_"+p.id);
+  const cant=Math.max(0,Math.min(1000,Math.round(parseNum(inp?inp.value:item.cantidad))||0));
+  item.cantidad=cant;
+  for(let i=0;i<cant;i++)html+=htmlEtiqueta(c,p);}
+ zona.innerHTML=html?("<div class='etiquetas'>"+html+"</div>")
+  :"<p class='suave'>Pon una cantidad mayor que cero para ver las etiquetas.</p>";
+ const total=etiquetasActuales.reduce((s,x)=>s+x.cantidad,0);
+ const t=document.getElementById("totalEtiquetas");
+ if(t)t.textContent=total+" etiqueta(s) listas para imprimir y pegar al producto.";}
+function abrirEtiquetas(titulo,items){
+ const c=cuenta();asegurarCodigosCuenta(c);guardar();
+ etiquetasActuales=items;
+ const m=document.getElementById("modalFondo"),caja=document.getElementById("modalCaja");
+ caja.className="modal ancho";
+ caja.innerHTML="<h1>"+esc(titulo)+"</h1>"+
+  "<p class='suave'>Etiquetas con el código de barras propio de FacturaPro, nombre y precio. "+
+  "La cantidad sale del stock (ej. 20 peines = 20 etiquetas) y puedes cambiarla. "+
+  "Imprímelas, pégalas al producto y al escanear ese código el producto entra solo a la factura con su precio.</p>"+
+  items.map(item=>{const p=c.productos.find(x=>x.id===item.id);if(!p)return "";
+   return "<div class='fila' style='margin-top:8px'><span><b>"+esc(p.nombre)+"</b> · "+
+    esc(p.codigoPropio)+" · stock "+p.stock+"</span>"+
+    "<input id='cantEtiq_"+p.id+"' type='number' min='0' max='1000' step='1' value='"+item.cantidad+
+    "' style='max-width:130px' oninput='pintarEtiquetas()' aria-label='Cantidad de etiquetas de "+esc(p.nombre)+"'></div>";}).join("")+
+  "<p id='totalEtiquetas' class='suave' style='margin-top:10px'></p><div id='zonaEtiquetas'></div>"+
+  "<p class='fila' style='margin-top:16px'><button class='btn' onclick='imprimirEtiquetas()'>Imprimir etiquetas</button>"+
+  "<button class='btn-suave fijo' onclick='cerrarModal()'>Cerrar</button></p>";
+ m.classList.add("abierto");pintarEtiquetas();}
+function etiquetasProducto(id){
+ const c=cuenta();asegurarCodigosCuenta(c);
+ const p=c.productos.find(x=>x.id===id);if(!p)return;
+ abrirEtiquetas("Etiquetas de "+p.nombre,
+  [{id:p.id,cantidad:Math.max(1,Math.ceil(p.stock||1))}]);}
+function etiquetasTodoInventario(){
+ const c=cuenta();asegurarCodigosCuenta(c);
+ if(!c.productos.length){alert("Todavía no hay productos en el inventario.");return;}
+ abrirEtiquetas("Etiquetas de todo el inventario",
+  c.productos.map(p=>({id:p.id,cantidad:Math.max(0,Math.ceil(p.stock||0))})));}
+function imprimirEtiquetas(){
+ pintarEtiquetas();
+ const zona=document.getElementById("zonaImpresion");
+ zona.innerHTML=document.getElementById("zonaEtiquetas").innerHTML;
+ window.print();}
 
 /* ============ Clientes ============ */
 function vistaClientes(main,c){
@@ -653,8 +771,9 @@ function exportarCsvFacturas(){const c=cuenta();
   f.subtotal,f.descuento,f.itbis,f.total,f.pago,f.cajero]);
  descargarArchivo("facturas.csv",filas.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n"),"text/csv");}
 function exportarCsvProductos(){const c=cuenta();
- const filas=[["Nombre","Codigo","Categoria","Costo","Precio","Stock","Unidad"]];
- for(const p of c.productos)filas.push([p.nombre,p.codigo||"",p.categoria||"",p.costo,p.precio,p.stock,p.unidad||""]);
+ asegurarCodigosCuenta(c);
+ const filas=[["Nombre","CodigoPropioFacturaPro","CodigoTienda","Categoria","Costo","Precio","Stock","Unidad"]];
+ for(const p of c.productos)filas.push([p.nombre,p.codigoPropio||"",p.codigo||"",p.categoria||"",p.costo,p.precio,p.stock,p.unidad||""]);
  descargarArchivo("inventario.csv",filas.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n"),"text/csv");}
 
 /* ============ Cajeros ============ */
@@ -795,7 +914,7 @@ function importarRespaldo(input){
  const lector=new FileReader();
  lector.onload=()=>{try{const e=JSON.parse(lector.result);
    if(!e||!Array.isArray(e.cuentas)||!e.cuentas.length)throw new Error("formato no válido");
-   estado=e;carrito=[];cajeroActivo=null;guardar();pintar();
+   estado=e;asegurarCodigosEstado(estado);carrito=[];cajeroActivo=null;guardar();pintar();
    aviso("Respaldo importado: "+estado.cuentas.length+" cuenta(s).","verde");}
   catch(err){aviso("No se pudo importar el respaldo: "+err.message,"roja");}};
  lector.readAsText(archivo);}
