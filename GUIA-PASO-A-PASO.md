@@ -69,11 +69,11 @@ nube, más la activación de licencia cuando paguen.
 
 ## Firma y tiendas (después, con ventas y aprobación de Josue)
 
-- .apk de venta: generar llave propia (`keytool`), guardarla con copia de
+- .apk y .aab de venta: generar llave propia (`keytool`), guardarla con copia de
   seguridad (si se pierde, no se puede actualizar la app) y compilar
-  `assembleRelease`. El flujo de Actions de hoy usa llave de depuración,
-  suficiente para probar, no para vender en serio.
-- Google Play: US$25 una sola vez + verificación + prueba cerrada.
+  `assembleRelease` (`.apk`) y `bundleRelease` (`.aab` para Google Play). El flujo de venta de Actions ya exige los 4 secretos de esa llave propia y se detiene si falta alguno; todavía no se ha ejecutado la compilación firmada de venta. Antes se usaba llave de depuración,
+  solo para probar, no para vender en serio.
+- Google Play: US$25 una sola vez + verificación + prueba cerrada. El `.aab` firmado saldrá del mismo flujo de venta.
 - Firma Windows: certificado desde ~US$129/año; no quita el aviso el primer
   día. No pagar nada de esto sin aprobación explícita.
 
