@@ -1,6 +1,6 @@
 # FacturaPro — instaladores .exe, .apk y .aab por la ruta RD$0
 
-Guía en español sencillo. Preparado el 11 de diciembre de 2026 tras la
+Guía en español sencillo. Actualizado el 12 de diciembre de 2026 tras la
 aprobación de Josue. No se gastó dinero ni se creó ninguna cuenta.
 
 ## Lo que ya quedó listo en esta carpeta
@@ -46,7 +46,7 @@ nube, más la activación de licencia cuando paguen.
 3. Subir el contenido de esta carpeta al repositorio (botón «Add file →
    Upload files» en la web, o `git push` desde una computadora).
 4. En el repositorio, pestaña **Actions** → «Compilar instaladores
-   FacturaPro (RD$0)» → **Run workflow**. GitHub compila el .exe en Windows
+   FacturaPro (venta firmada)» → **Run workflow**. GitHub compila el .exe en Windows
    y el .apk y el .aab firmados en Ubuntu, gratis. La compilación de venta exige los 4 secretos de la llave propia de Josue (ver `GUIA-LLAVE-PROPIA.md`); si falta alguno, se detiene sin compilar.
 5. Descargar los artefactos `facturapro-windows-exe` y
    `facturapro-android-apk` y `facturapro-android-aab` y probarlos: el .exe en una computadora Windows
